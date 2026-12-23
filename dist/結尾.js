@@ -351,7 +351,8 @@ void main(){
       u.milk.value = still ? 9 : 9 * ease(...PLAN.fill, e) ** 3; u.glow.value = still ? .42 : .42 * ease(45, 63, e);
       const ring = still ? 0 : clamp((e - 46) / 26);
       u.wob.value.x = ring > 0 && ring < 1 ? .55 * sin(ring * 19) * exp(-ring * 4.2) * (1 - ring) : 0;
-      follow = follow.map((v, i) => v + (pointer[i] * idle - v) * (1 - exp(-dt * 4)));
+      const lean = window.Tilt?.now, lead = lean ? [lean.x * Tilt.set.ending, -lean.y * Tilt.set.ending] : pointer;
+      follow = follow.map((v, i) => v + (lead[i] * idle - v) * (1 - exp(-dt * 4)));
       const fit = size => Math.max(12 / (2 * HALF * size), 16 / (2 * HALF * aspect * .8 * size / PLAN.size * .95));
       const first = fit(.60), rest = Math.max(fit(PLAN.size), 16 / (2 * HALF * aspect * .7)), away = exp(mix(log(first), log(rest), go)), tall = 2 * away * HALF;
       // s. 單獨出現時自己置中，句點出來才讓出位置。

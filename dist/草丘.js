@@ -91,6 +91,7 @@ function tick(now){
   if(document.body.classList.contains('in-game')){last=0;return;}
   const elapsed=last?(now-last)/1000:0;
   last=now;
+  const lean=window.Tilt?.step(now); // 手機傾斜，沒有陀螺儀時是空的
   const times=window.MeadowWorld.openingTimes(settings);
   const previous=position;
   if(position<1 && !paused){
@@ -139,8 +140,10 @@ function tick(now){
     const follow=1-Math.exp(-Math.min(.15,elapsed)/.23);
     const u=landing?clamp((pull-.54)/.36):1;
     const strength=settings.lookStrength*u*u*(3-2*u);
-    const x=tracking?lookAxis(pointer.x,innerWidth)*strength:0;
-    const y=tracking?-lookAxis(pointer.y,innerHeight)*strength:0;
+    // 直幅頁首由下面的繞行負責，其他手機與平板才用這裡的平移。
+    const drift=lean&&!Home.cover().rest;
+    const x=drift?lean.x*strength:tracking?lookAxis(pointer.x,innerWidth)*strength:0;
+    const y=drift?lean.y*strength:tracking?-lookAxis(pointer.y,innerHeight)*strength:0;
     lookX+=(x-lookX)*follow;lookY+=(y-lookY)*follow;
     if(Math.abs(x-lookX)<.0001)lookX=x;
     if(Math.abs(y-lookY)<.0001)lookY=y;
@@ -167,9 +170,14 @@ function tick(now){
   breeze.show(hills&&cloudIn>0);
   breeze.cue(!score.editing&&!tuning&&archive<.98);
   const arriving=(settled||short)&&release<1&&!tuning;
-  const cover=Home.cover(),framing=legacy?0:1-clamp((score.entryMode?0:score.time)/(score.document.coverEnd??30));
-  const viewSettings=settled||warm||portal?{...settings,cameraX:settings.cameraX+shot.x,cameraZ:settings.cameraZ+shot.z,
-    cameraHeight:settings.cameraHeight+shot.y,pan:settings.pan+shot.ry+cover.pan*framing,tilt:settings.tilt+shot.rx+cover.tilt*framing,
+  const cover=Home.cover(lean);let framing=legacy?0:1-clamp((score.entryMode?0:score.time)/(score.document.coverEnd??30));
+  // 手機頁首的鏡位離開了原點。高度以電腦腳下的地面為準，再換回目前位置的地面。
+  let {x:coverX=0,y:coverY=0,z:coverZ=0,base:foot}=cover;
+  if(foot)framing*=framing*(3-2*framing); // 路程比電腦版長，起步與接手都放慢
+  coverX*=framing;coverY*=framing;coverZ*=framing;
+  if(foot&&framing&&render.view){const at=render.groundAt,cx=settings.cameraX+shot.x+coverX,cz=settings.cameraZ+shot.z+coverZ;coverY+=(at(...foot)-at(cx,cz))*framing;}
+  const viewSettings=settled||warm||portal?{...settings,cameraX:settings.cameraX+shot.x+coverX,cameraZ:settings.cameraZ+shot.z+coverZ,
+    cameraHeight:settings.cameraHeight+shot.y+coverY,pan:settings.pan+shot.ry+cover.pan*framing,tilt:settings.tilt+shot.rx+cover.tilt*framing,
     fov:Math.max(8,Math.min(135,settings.fov+shot.fov))}:settings;
   if(score.editing)lookX=lookY=0;
   // 不改共用鏡位。從玻璃背後看出去的鏡頭隨視角平移，近草、山脊與雲各有自己的距離。
@@ -204,8 +212,8 @@ function tick(now){
   // 光照獨立於鏡頭視差，停止移動鏡頭時仍能以游標掠過材質。
   if(render.view?.light){
     const track=pointer&&!score.editing&&!motion.matches&&document.hasFocus();
-    render.view.light.x=track?2*pointer.x/innerWidth-1:0;
-    render.view.light.y=track?1-2*pointer.y/innerHeight:0;
+    render.view.light.x=lean?lean.x*Tilt.set.light:track?2*pointer.x/innerWidth-1:0;
+    render.view.light.y=lean?lean.y*Tilt.set.light:track?1-2*pointer.y/innerHeight:0;
   }
   Home.complete('sky');
   score.draw(render.view,now,reveal);

@@ -951,8 +951,9 @@ function create(canvas){
       }
       const { pointer, hover, lean } = state;
       const leaning = s.mouseInteraction && pointer.inside && !reduce.matches;
-      const leanX = leaning ? ((pointer.x / state.width) * 2 - 1) * 5 : 0;
-      const leanY = leaning ? ((pointer.y / state.height) * 2 - 1) * 3 : 0;
+      const tip = window.Tilt?.now;
+      const leanX = tip ? tip.x * 5 * Tilt.set.wall : leaning ? ((pointer.x / state.width) * 2 - 1) * 5 : 0;
+      const leanY = tip ? -tip.y * 3 * Tilt.set.wall : leaning ? ((pointer.y / state.height) * 2 - 1) * 3 : 0;
       if (dt > 0) {
         lean.vx += (40 * (leanX - lean.x) - 12 * lean.vx) * dt;
         lean.vy += (40 * (leanY - lean.y) - 12 * lean.vy) * dt;

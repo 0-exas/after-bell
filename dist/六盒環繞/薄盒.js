@@ -258,6 +258,16 @@ const root=new T.Group(); scene.add(root);
       emissiveIntensity: i === 0 ? 0.3 : 0.12,
       side: T.DoubleSide,
     });
+    // 手機的畫布較小，封面改取大半級的縮圖，圖樣才不會先被縮糊。
+    if (lite) {
+      paper.customProgramCacheKey = () => "cover-crisp";
+      paper.onBeforeCompile = (sh) => {
+        const crisp = (name) => T.ShaderChunk[name].replace(/(v\w+Uv) \)/, "$1, -0.6 )");
+        sh.fragmentShader = sh.fragmentShader
+          .replace("#include <map_fragment>", crisp("map_fragment"))
+          .replace("#include <emissivemap_fragment>", crisp("emissivemap_fragment"));
+      };
+    }
     if (print) {
       box(lid, baseMat, 7, 0, 2, 121, 118.8, 0.55, 0.3, 0.1);
       make(lid, new T.PlaneGeometry(120.7, 118.6), paper, 7, 0, 2.4);

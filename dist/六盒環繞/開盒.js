@@ -126,7 +126,7 @@ function createAlbum(ctx,cases,low,ease){
    }
    const dest=at(narrow?.65:.796,narrow?.285:.46,z);
    const q=camera.quaternion.clone().multiply(new T.Quaternion().setFromEuler(
-     new T.Euler(.085,-.21+(low.matches?0:tilt*.21),-.105)));
+     new T.Euler(.085,-.21+(low.matches?0:(window.Tilt?.now?.5*Tilt.now.x*Tilt.set.ending:tilt)*.21),-.105)));
    g.position.lerp(dest,a);g.quaternion.slerp(q,a);
    hinge.rotation.y=-2.83*b;
    sign(GameArchive.games[index],ease(.63,1,a));

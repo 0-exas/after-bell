@@ -257,8 +257,9 @@ async function create(canvas){
       time += dt * s.speed * (reduced.matches ? 0 : 1);
 
       const steer = 1 - Math.exp(-dt / 0.2);
-      const aimX = !reduced.matches && s.follow && pointer.seen ? pointer.x : 0.5;
-      const aimY = !reduced.matches && s.follow && pointer.seen ? pointer.y : 0.5;
+      const lean = window.Tilt?.now;
+      const aimX = lean ? 0.5 + 0.5 * lean.x * Tilt.set.wall : !reduced.matches && s.follow && pointer.seen ? pointer.x : 0.5;
+      const aimY = lean ? 0.5 - 0.5 * lean.y * Tilt.set.wall : !reduced.matches && s.follow && pointer.seen ? pointer.y : 0.5;
       aim.x += (aimX - aim.x) * steer;
       aim.y += (aimY - aim.y) * steer;
       const glide = 1 - Math.exp(-dt / 0.08);

@@ -57,16 +57,21 @@ const flow=$('light-flow');
 const flash={x:.5,y:.5,gain:0,size:0,radius:0,wave:0,click:-1,sweep:0};
 let fibers;
 const rays=$('blue-rays'),glyphs=$('neon-field');
-let paintRays,paintGlyphs,lastScroll,lastSweep,lastField=-Infinity;
+let wallLean=[0,0],paintRays,paintGlyphs,lastScroll,lastSweep,lastField=-Infinity;
 // 起點鎖在首頁構圖，拖曳時間尺也從相同的參考鏡位計算，不累積滑鼠或滾輪位移。
 function wallCamera(view,scroll){
   if(!view||reduced.matches)return null;
   const score=MeadowScore,base=score.settings,first=score.sample(score.document.tracks.find(t=>t.id==='camera'),0);
   const manual=window.MeadowActor?.free.active||document.body.classList.contains('part-editing');
   if(!scroll&&!manual)return null;
-  const frame=cover(),rad=Math.PI/180;
-  const x=base.cameraX+first.x,z=base.cameraZ+first.z;
-  const y=base.cameraHeight+first.y+view.groundAt(x,z);
+  let frame=cover();const rad=Math.PI/180;
+  if(frame.rest){
+    // 手機頁首的鏡位只用到標題退場。牆的起點跟著換回原本的，後面每一段的牆都不受影響。
+    const k=1-clamp(scroll/(score.document.coverEnd??30)),u=k*k*(3-2*k),a=frame.rest,b=frame;
+    frame={base:b.base};for(const n of ['fit','tilt','pan','x','y','z'])frame[n]=(a[n]||0)+((b[n]||0)-(a[n]||0))*u;
+  }
+  const x=base.cameraX+first.x+(frame.x||0),z=base.cameraZ+first.z+(frame.z||0);
+  const y=base.cameraHeight+first.y+(frame.y||0)+view.groundAt(...frame.base||[x,z]);
   const yaw=(base.pan+first.ry+frame.pan)*rad,tilt=(base.tilt+first.rx+frame.tilt)*rad;
   const dx=view.eye[0]-x,dy=view.eye[1]-y,dz=view.eye[2]-z;
   const forward=dx*Math.sin(yaw)+dz*Math.cos(yaw);
@@ -98,7 +103,10 @@ function backdrop(now,scroll,visible,view){
   if(beam>0)paintRays?.(now,1);
   // 手機平常把一次重畫拆成三格。開機、點醒的波前仍整張即時畫。
   if(Quality.light&&!Quality.whole&&visible>0&&lastField>0&&!reduced.matches&&!MeadowScore.entryMode&&!MeadowScore.editing&&flash.sweep===lastSweep&&flash.click<0&&!flash.wave){
-    const still=scroll===lastScroll;
+    // 手機傾斜時牆也要每格跟上，拿穩了就照舊休息。
+    const lean=window.Tilt?.now,swing=lean&&Math.hypot(lean.x-wallLean[0],lean.y-wallLean[1])>.004;
+    if(swing)wallLean=[lean.x,lean.y];
+    const still=scroll===lastScroll&&!swing;
     paintGlyphs?.(now,1,wallCamera(view,scroll),flash,calm,still?Quality.wallRest:Quality.wallGap,still);
     lastScroll=scroll;
     lastField=now;
@@ -288,7 +296,16 @@ function configure(doc){
 }
 const config=()=>window.MeadowScore.document.opening;
 // 正午主題的白底會把鏡頭分色照成一圈彩邊，交給鏡頭的分色與模糊歸零。
-const optics=()=>document.documentElement.classList.contains('noon')?{...config(),split:0,defocus:0}:config();
+// 手機的主片貼著畫面左緣，正好落在鏡頭柔焦最重的地方。選片時把柔焦收掉，封面才讀得清楚，也少算一次模糊。
+const optics=()=>{
+  const cfg=config();
+  if(document.documentElement.classList.contains('noon'))return {...cfg,split:0,defocus:0};
+  const near=Quality.light&&!MeadowScore.entryMode?ease((MeadowScore.time-80)/5):0;
+  if(!near)return cfg;
+  if(near!==crisp.near||cfg!==crisp.from)crisp={near,from:cfg,cfg:{...cfg,defocus:cfg.defocus*(1-near)}};
+  return crisp.cfg;
+};
+let crisp={};
 function passage(seconds){
   const t=clamp(seconds/config().pass);
   if(transition!=='signal')return 1.06*t**(config().accel/1.8);
@@ -331,16 +348,52 @@ function homeFrame(settled,awake,dt,editing,segment,seek,pull){
   homeTop.disabled=editing||release<1;
   return release;
 }
-// 窄幅只有標題移到鍵盤下，光流和閃光仍在電腦後方交會。
+// 216 手機頁首的取景。把鏡頭想成繞著電腦走的攝影師，改這幾個數字就能重新構圖，電腦版不受影響。
+const POSTER={
+  around:4,      // 往電腦右側繞幾度，負值往左
+  above:11,      // 從上方俯看幾度，越大鍵盤和螢幕在畫面上分得越開
+  taller:42,     // 畫面越瘦長，再多俯看幾度，用鍵盤和螢幕的上下距離填滿高度
+  away:95,       // 離電腦幾公分，越近前後大小差越多
+  span:104,      // 畫面寬度裝進幾公分，越小電腦越大、兩側出畫面越多
+  x:.5,y:.5,     // 電腦中心落在哪裡。x 是畫面寬度的幾成，y 是刊頭到大標之間的幾成
+  title:.88      // 大標佔畫面寬度的幾成
+};
 const issue=mast.querySelector('.issue');
-function cover(){
-  const aspect=innerWidth/innerHeight;
+const HUB=[3,20,14],UNIT=.0478; // 電腦中心（公分）與一公分等於場景的幾公尺
+// lean 是手機傾斜（傾斜.js），讓鏡頭繞著同一個中心多轉一點，電腦仍留在原位。
+function poster(lean){
+  const w=innerWidth,h=innerHeight,see=Quality.short??h,P=POSTER,rad=Math.PI/180,{cameraX,cameraZ,cameraHeight,tilt,pan,fov}=MeadowScore.settings;
+  const [shot,body,name]=lean?anchors:anchors=['camera','computer','title'].map(id=>MeadowScore.sample(MeadowScore.document.tracks.find(t=>t.id===id),0));
+  // 由下往上排：按鈕、副標、大標，剩下的高度全給電腦。高度取網址列展開時看得到的範圍。
+  const rail=Math.max(18,Math.min(54,see*.04)),text=see-rail-52-16-76,line=text-8-.098*w;
+  const top=Math.max(22,Math.min(60,see*.045))+44,bottom=line-.098*w,cx=2*P.x-1,cy=1-2*(top+(bottom-top)*P.y)/h;
+  // 矮螢幕放不下時整組縮小，讓刊頭與大標都不被蓋到。
+  const room=(bottom-top)/w,reach=P.span*Math.max(1,.84/room)/2/P.away,high=reach*h/w,[turnX,turnY]=lean?[lean.x*Tilt.set.orbit[0],lean.y*Tilt.set.orbit[1]]:[0,0],
+    a=(P.around+turnX)*rad,b=(P.above+turnY+P.taller*Math.max(0,Math.min(.6,room-.9)))*rad;
+  const eye=[HUB[0]+Math.sin(a)*Math.cos(b)*P.away,HUB[1]+Math.sin(b)*P.away,HUB[2]+Math.cos(a)*Math.cos(b)*P.away];
+  return {offset:line/h-.5-name.y/100,heart:(top+bottom)/2/h,gap:0,fit:high/Math.tan(fov*rad/2),width:P.title,text,top,bottom,
+    x:body.x+eye[0]*UNIT-cameraX-shot.x,y:eye[1]*UNIT+body.y-cameraHeight-shot.y,z:body.z-eye[2]*UNIT-cameraZ-shot.z,
+    tilt:(-b-Math.atan(cy*high))/rad-tilt-shot.rx,pan:(-a-Math.atan(cx*reach))/rad-pan-shot.ry,base:[body.x,body.z],rest:wide(w/h)};
+}
+let posterKey,posterView,anchors;
+// 窄幅只有標題移到鍵盤下，光流和閃光仍在電腦後方交會。
+function cover(lean){
+  const w=innerWidth,h=innerHeight,see=Quality.short??h;
+  if(w<=720&&w/see<.8&&window.MeadowScore?.settings){
+    const key=(w*4096+h)*4096+see;
+    if(key!==posterKey){posterKey=key;posterView=poster();mast.style.setProperty('--issue',posterView.text+'px');}
+    return lean?poster(lean):posterView;
+  }
+  if(posterKey){posterKey=null;mast.style.removeProperty('--issue');}
+  return wide(w/h);
+}
+function wide(aspect){
   // 152 手機（越瘦越明顯，平板維持原樣）：機身整組退到兩側留邊、往左補回偏右的重心、往上移填掉上方空白，標題收窄不貼邊。
   if(aspect<1.2){
     const q=Math.min(1,Math.max(0,(.75-aspect)/.25));
     const offset=.248-.048*q;
     // 手機頁首的副標排在大標正下方，跟著同一個下移量。
-    if(cover.offset!==offset){cover.offset=offset;document.documentElement.style.setProperty('--cover-offset',offset);}
+    if(wide.offset!==offset){wide.offset=offset;document.documentElement.style.setProperty('--cover-offset',offset);}
     return {offset,gap:0,fit:Math.max(1.48,(1.17+.15*q)/aspect),tilt:-4-7*q,pan:1.3*q,width:1-.12*q};
   }
   return {offset:0,gap:.33,fit:Math.max(1,2.13/aspect),tilt:0,pan:1.9};
@@ -368,7 +421,7 @@ function light(p,u,t,editing){
       flash.wave=strength*ease(progress/.075)*(1-ease((progress-.38)/.62));
     }else if(strength>0&&progress<1)flash.click=progress;
   }
-  const x=(.5+p.x/100)*innerWidth,y=(.5+p.y/100-(cover().offset ? .035 : 0))*innerHeight;
+  const x=(.5+p.x/100)*innerWidth,y=(cover().heart??.5+p.y/100-(cover().offset ? .035 : 0))*innerHeight;
   flash.x=x/innerWidth;flash.y=1-y/innerHeight;
   if(!reduced.matches&&charge>0&&charge<1&&fibers){
     fibers(charge,x,y);
@@ -405,7 +458,17 @@ if(scanPreview){
   $('hill-actor').addEventListener('webglcontextlost',recording,{once:true});
   addEventListener('actorerror',recording,{once:true});
 }
-wake.onclick=()=>{if(canWake)window.MeadowActor?.wake();};
+// iPhone 要在按下的當下詢問能不能用陀螺儀，詢問視窗會蓋住畫面，等觀眾回答完才開機。
+// 聲音也只能在按下的當下解鎖，所以先備好。拒絕、不支援或沒有回應都照常開機。
+let asking=false;
+wake.onclick=()=>{
+  if(!canWake||asking)return;
+  const boot=()=>{asking=false;if(canWake)window.MeadowActor?.wake();};
+  window.MeadowActor?.prime?.();
+  const answer=window.Tilt?.ask();
+  if(!answer)return boot();
+  asking=true;answer.then(boot,boot);
+};
 window.Home={windowCanvas,backdrop,source,flash,lampLevel,groups,configure,config:optics,cover,passage,travel,pullback,transition,showHills,lamp,get release(){return release;},get keySize(){return keySize;},shared,settings,complete,linked,rehearse,prepare,homeFrame,light,
   pullProgress,pullSeconds,primeUI,get arrival(){return arrival;},
   get failed(){return failed;},get progress(){return percent/100;},get canWake(){return canWake;},
