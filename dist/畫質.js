@@ -10,15 +10,7 @@ const PHONE = {
 window.Quality = (() => {
   const query = new URLSearchParams(location.search), ask = query.get('light');
   const light = ask === null ? matchMedia('(pointer: coarse)').matches : ask !== '0';
-  const q = { ...PHONE, light };
-  // 試作：?look=a 景深、b 底片、c 兩者。遠牆或立體畫面會再省一級，見 dist/景深試作.js。
-  const look = light && query.get('look');
-  if (['a', 'b', 'c'].includes(look)) {
-    q.look = look;
-    if (look !== 'b') q.wall = .5;
-    if (look !== 'a') q.density = 1.25;
-    addEventListener('DOMContentLoaded', () => document.body.append(Object.assign(document.createElement('script'), { src: 'dist/景深試作.js' })));
-  }
+  const q = { ...PHONE, light, version: 214 };
   // 手機實測面板，見 dist/手機檢測.js。
   if (query.has('check')) addEventListener('DOMContentLoaded', () => document.body.append(Object.assign(document.createElement('script'), { src: 'dist/手機檢測.js' })));
   if (!light) return Object.assign(q, { density: 2, wall: 1.25, wallGap: 20, wallRest: 36, glide: 0 });
