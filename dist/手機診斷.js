@@ -26,6 +26,11 @@
   const level = (density, wall) => () => { const old = [Q.density, Q.wall]; [Q.density, Q.wall] = [density, wall]; dispatchEvent(new Event('qualitychange')); return () => { [Q.density, Q.wall] = old; dispatchEvent(new Event('qualitychange')); }; };
   const style = css => () => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); return () => s.remove(); };
   const plain = () => () => {};
+  // 把某個物件的一個值固定住，別人改了也沒用，放開後照常。
+  const pin = (owner, key, value) => { const old = owner[key]; Object.defineProperty(owner, key, { configurable: true, enumerable: true, get: () => value, set() {} }); return () => { delete owner[key]; owner[key] = old; }; };
+  let noFilm = false;
+  const paint2d = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function (...a) { if (noFilm && this.canvas === window.Home?.windowCanvas) return; return paint2d.apply(this, a); };
   const tests = [
     ['基準', plain],
     ['字符牆 停住', freeze('neon-field')],
@@ -35,6 +40,8 @@
     ['電腦 不更新影子', () => { const s = actor.shadowMap, r = s.render; s.render = () => {}; return () => { s.render = r; }; }],
     ['電腦 不做反鋸齒', () => { if (!image) return () => {}; const n = image.samples; image.samples = 0; image.dispose(); return () => { image.samples = n; image.dispose(); }; }],
     ['電腦 不做星芒', () => { noFlare = true; return () => { noFlare = false; }; }],
+    ['電腦 不更新透光', () => pin(actor, 'reuseOpaque', true)],
+    ['螢幕草丘 停住', () => { noFilm = true; const free = pin(Home, 'windowRevision', Home.windowRevision); return () => { free(); noFilm = false; }; }],
     ['基準', plain],
     ['電腦 不搬資料', () => { still.add($('hill-actor')); return () => still.clear(); }],
     ['大標片名 停住', freeze('memory-title', 'disc-title')],
