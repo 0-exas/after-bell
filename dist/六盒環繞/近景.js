@@ -12,7 +12,7 @@ const NEAR_LOOK={
 function nearPass({T,scene,camera,renderer},cases,ease){
  const LAYER=7,eye=new T.PerspectiveCamera();
  eye.layers.set(LAYER);eye.matrixAutoUpdate=false;eye.matrixWorldAutoUpdate=false;
- for(const g of cases)g.traverse(o=>o.layers.enable(LAYER));
+ for(const g of [...cases,cases.batch].filter(Boolean))g.traverse(o=>o.layers.enable(LAYER));
  const image=new T.WebGLRenderTarget(1,1,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,
    samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter});
  const u={

@@ -4,9 +4,9 @@
   const box = document.createElement('pre'), parts = Array.from({ length: 10 }, () => []), rest = [];
   box.style.cssText = 'position:fixed;z-index:99;right:8px;top:120px;margin:0;padding:8px 10px;border-radius:8px;background:#020618d9;color:#dfe9ff;font:11px/1.5 Consolas,monospace;pointer-events:none';
   box.textContent = `第 ${Quality.version} 版\n開機後開始量`;
-  document.body.append(box);
+  if (document.body) document.body.append(box); else addEventListener('DOMContentLoaded', () => document.body.append(box));
   let last = 0, shown = 0, spot = 0, moved = 0;
-  const say = d => { if (d.length < 12) return '  —'; const s = [...d].sort((a, b) => a - b); return s[s.length >> 1].toFixed(0).padStart(3) + ' /' + s[Math.floor(s.length * .95)].toFixed(0).padStart(4); };
+  const say = d => { if (d.length < 12) return d.length ? ` 只有 ${d.length} 格` : '  —'; const s = [...d].sort((a, b) => a - b); return s[s.length >> 1].toFixed(0).padStart(3) + ' /' + s[Math.floor(s.length * .95)].toFixed(0).padStart(4); };
   requestAnimationFrame(function run(now) {
     requestAnimationFrame(run);
     const gap = now - last; last = now;

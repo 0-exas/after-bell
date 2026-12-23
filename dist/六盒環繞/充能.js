@@ -308,9 +308,10 @@ function createCharge({T,scene,parts,rigs,keys},ease){
 
  return {
    head:headLight,
-   before(t){
+   // hidden：手機在電腦整台隱去的段落（約 6～39%），六條線都看不見，不算也不送。
+   before(t,hidden){
      // 六條線都換成桌面走線之後，播放器不必再算垂線（自適應電線.js，只有手機看這個）。
-     Home.deskCords=t>=21.5;
+     Home.deskCords=t>=21.5||hidden;
      if(seed.parent&&t>0)board.remove(seed);
      at.value=t;
      if(!LessonBlocks.grid.visible)spill.intensity=0;
@@ -320,10 +321,9 @@ function createCharge({T,scene,parts,rigs,keys},ease){
      up.value.set(0,1,0).transformDirection(board.matrixWorld);
      pour(t);
    },
-   after(t,frame){
+   after(t,frame,hidden){
      if(t<9)return;
-     for(const w of slack)w.send(t);
-     for(const w of wires)w.send(t);
+     if(!hidden){for(const w of slack)w.send(t);for(const w of wires)w.send(t)}
      if(t<36.32||t>84)return;
      // 光到接頭後經機殼的折射傳過去。沒有跨過實體外殼的發亮捷徑。
      if(t<57.9){

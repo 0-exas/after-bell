@@ -3,16 +3,16 @@
 const PHONE = {
   density: 1.5,    // 立體畫面的解析度上限（倍）。越小越順也越軟，電腦是 2。文字與按鈕不受影響
   wall: .8,        // 背景字符牆的解析度（倍），電腦是 1.25
-  wallGap: 30,     // 捲動時字符牆最快每幾毫秒重畫一次，電腦是 20
+  wallGap: 48,     // 捲動時字符牆最快每幾毫秒重畫一次，電腦是 20。一次分三格畫，中間仍每格跟著鏡頭走
   wallRest: 66,    // 停著時每幾毫秒重畫一次
   glide: .11       // 捲動的滑順程度（秒）。畫面用這段時間追上手指，0 是完全跟手
 };
 window.Quality = (() => {
   const query = new URLSearchParams(location.search), ask = query.get('light');
   const light = ask === null ? matchMedia('(pointer: coarse)').matches : ask !== '0';
-  const q = { ...PHONE, light, version: 214 };
-  // 手機實測面板，見 dist/手機檢測.js。
-  if (query.has('check')) addEventListener('DOMContentLoaded', () => document.body.append(Object.assign(document.createElement('script'), { src: 'dist/手機檢測.js' })));
+  const q = { ...PHONE, light, version: 215 };
+  // 手機實測面板 ?check=1，見 dist/手機檢測.js。逐項診斷 ?check=2，見 dist/手機診斷.js。
+  if (query.has('check')) document.head.append(Object.assign(document.createElement('script'), { src: query.get('check') === '2' ? 'dist/手機診斷.js' : 'dist/手機檢測.js' }));
   if (!light) return Object.assign(q, { density: 2, wall: 1.25, wallGap: 20, wallRest: 36, glide: 0 });
   document.documentElement.classList.add('light');
   // 手機的網址列收合時，可視高度會一直變。舞台固定用最大的高度，畫布不必重新配置，捲動位置也不會被拉走。
@@ -47,7 +47,7 @@ window.Quality = (() => {
     if (done) return;
     requestAnimationFrame(watch);
     // 只看開機後正常瀏覽的時候，載入、遊戲與切到背景都不算。
-    if (document.hidden || !window.MeadowScore?.active || document.body.classList.contains('in-game')) { last = 0; gaps = []; return; }
+    if (q.hold || document.hidden || !window.MeadowScore?.active || document.body.classList.contains('in-game')) { last = 0; gaps = []; return; }
     if (last) gaps.push(now - last); last = now;
     if (gaps.length < 150) return;
     const mid = gaps.sort((a, b) => a - b)[90]; gaps = [];

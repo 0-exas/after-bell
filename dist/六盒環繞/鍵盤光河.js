@@ -144,7 +144,8 @@ function createRiver({T,scene,keys},ease){
    located=true;
    const inv=board.matrixWorld.clone().invert(),b=new T.Box3(),c=V();
    for(const o of caps){
-     b.setFromObject(o.k.node).getCenter(c).applyMatrix4(inv);
+     b.setFromObject(o.k.node);o.k.spare?.forEach(m=>b.expandByObject(m));   // 併掉的鍵帽已離開畫面，另外算進來
+     b.getCenter(c).applyMatrix4(inv);
      Object.assign(o,{x:c.x,z:c.z,rest:o.k.rest,f:paths.map(p=>p.near(c.x,c.z))});
    }
  }

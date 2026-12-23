@@ -368,5 +368,71 @@ function join(group,path){
     mesh.matrixAutoUpdate=false;group.add(mesh);
   }
 }
-return Array.from({length:6},(_,i)=>{const g=original(i);join(g,'');return g});
+const cases=Array.from({length:6},(_,i)=>original(i));
+if(lite)batch(cases);else cases.forEach(g=>join(g,''));
+return cases;
+// 手機：六盒形狀完全相同，全部併成四個大零件，一次畫完六盒。盒蓋、盤片、盒底各自的動作照樣逐格讀原本的分組。
+// 封面每盒不同，仍各畫一次。點選盒子改用一塊看不見的長方體判定。
+function batch(list){
+  const mats=[],bins={plain:[],coat:[],disc:[],clear:[]},{lid,disc}=list[0].userData,parts=[list[0],lid,disc];
+  const kindOf=m=>m===silver?'disc':m.transparent?'clear':m.clearcoat?'coat':'plain';
+  // 半透明件由盒底往盒蓋疊，同一組裡由後往前。
+  for(const k of [1,2,0]){
+    const own=parts[k].children.filter(o=>o.isMesh&&!o.material.map),order=[...new Set(own.map(o=>o.material))];
+    own.sort((a,b)=>order.indexOf(a.material)-order.indexOf(b.material)||a.position.z-b.position.z);
+    for(const o of own){if(!mats.includes(o.material))mats.push(o.material);bins[kindOf(o.material)].push([o,k,mats.indexOf(o.material)])}
+  }
+  for(const g of list)for(const group of [g,g.userData.lid,g.userData.disc])for(const o of [...group.children])if(o.isMesh&&!o.material.map)o.removeFromParent();
+  const touch=new T.MeshBasicMaterial({visible:false}),shape=new T.BoxGeometry(142,125,10);
+  for(const g of list)g.add(new T.Mesh(shape,touch));
+  const pose=new Float32Array(18*16),look=new Float32Array(mats.length*12);
+  mats.forEach((m,i)=>look.set([m.color.r,m.color.g,m.color.b,m.opacity,m.metalness,m.roughness,m.envMapIntensity,m.ior,m.clearcoat,m.clearcoatRoughness,0,0],12*i));
+  const one=new T.Matrix4(),sphere=new T.Sphere(),frustum=new T.Frustum(),seen=[],at=new T.Vector3();
+  // 每次畫之前挑出看得見的盒子，由遠到近排好。同一格裡近景虛化也會用這裡單獨畫一盒。
+  // primed：載入時先畫一次縮成一點的盒子，顯示卡提前備好材質，第一次捲到選片才不會停一下。
+  let stamp=null,shown=0,primed=false;
+  function sort(camera){
+    seen.length=0;
+    frustum.setFromProjectionMatrix(one.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const g of list){
+      if(!g.visible)continue;
+      at.setFromMatrixPosition(g.matrixWorld);sphere.center.copy(at);sphere.radius=9.6;
+      if(frustum.intersectsSphere(sphere))seen.push([at.applyMatrix4(camera.matrixWorldInverse).z,g]);
+    }
+    seen.sort((a,b)=>a[0]-b[0]);
+    seen.forEach(([,g],i)=>[g,g.userData.lid,g.userData.disc].forEach((o,k)=>o.matrixWorld.toArray(pose,16*(3*i+k))));
+    return seen.length;
+  }
+  const meshes=Object.entries(bins).map(([name,items])=>{
+    const geo=new T.InstancedBufferGeometry(),flat=items.map(([o])=>{o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();return g.applyMatrix4(o.matrix)});
+    const total=flat.reduce((n,g)=>n+g.attributes.position.count,0);
+    for(const key of ['position','normal']){const data=new Float32Array(total*3);let n=0;for(const g of flat){data.set(g.attributes[key].array,n);n+=g.attributes[key].array.length}geo.setAttribute(key,new T.BufferAttribute(data,3))}
+    const slot=new Uint8Array(total*4);let n=0;
+    flat.forEach((g,i)=>{const end=n+g.attributes.position.count;for(;n<end;n++){slot[4*n]=items[i][1];slot[4*n+1]=items[i][2]}g.dispose()});
+    geo.setAttribute('caseSlot',new T.BufferAttribute(slot,4));
+    const from=items[0][0].material,m=from.clone(),first=from===silver?silver.onBeforeCompile:null;
+    if(name==='clear')m.clearcoat=1;
+    m.customProgramCacheKey=()=>'case-'+name;
+    m.onBeforeCompile=sh=>{
+      first?.(sh);
+      Object.assign(sh.uniforms,{casePose:{value:pose},caseLook:{value:look}});
+      sh.vertexShader=`attribute vec4 caseSlot;uniform mat4 casePose[18];uniform vec4 caseLook[${mats.length*3}];flat varying vec4 caseInk,caseSkin,caseCoat;\n`+sh.vertexShader
+        .replace('#include <beginnormal_vertex>','mat4 caseBody=casePose[3*gl_InstanceID+int(caseSlot.x+.5)];\n#include <beginnormal_vertex>\nobjectNormal=mat3(caseBody)*objectNormal;')
+        .replace('discR=normalize(mat3(modelViewMatrix)*','discR=normalize(mat3(modelViewMatrix)*mat3(caseBody)*')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=(caseBody*vec4(transformed,1.)).xyz;int caseKind=3*int(caseSlot.y+.5);caseInk=caseLook[caseKind];caseSkin=caseLook[caseKind+1];caseCoat=caseLook[caseKind+2];');
+      sh.fragmentShader='flat varying vec4 caseInk,caseSkin,caseCoat;\n'+sh.fragmentShader
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = caseInk;')
+        .replace('#include <metalnessmap_fragment>','float metalnessFactor=caseSkin.x;').replace('#include <roughnessmap_fragment>','float roughnessFactor=caseSkin.y;')
+        .replace('#include <envmap_common_pars_fragment>','#include <envmap_common_pars_fragment>\n#define envMapIntensity caseSkin.z')
+        .replace('#include <lights_physical_fragment>',T.ShaderChunk.lights_physical_fragment.replace('material.ior = ior;','material.ior = caseSkin.w;')
+          .replace('material.clearcoat = clearcoat;','material.clearcoat = caseCoat.x;').replace('material.clearcoatRoughness = clearcoatRoughness;','material.clearcoatRoughness = caseCoat.y;'));
+    };
+    const mesh=new T.Mesh(geo,m);
+    mesh.name='合批光碟盒';mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.raycast=()=>{};
+    mesh.onBeforeRender=(r,s,camera)=>{if(primed){geo.instanceCount=1;return}const key=camera.uuid+r.info.render.frame+list.map(g=>+g.visible).join('');if(key!==stamp){stamp=key;shown=sort(camera)}geo.instanceCount=shown};
+    root.add(mesh);return mesh;
+  });
+  // 玻璃裁切與近景虛化要認得這幾個零件。
+  list.batch={traverse(f){meshes.forEach(f)},show(on,prime=false){primed=prime;for(const m of meshes)m.visible=on||prime}};
+}
 }

@@ -1,11 +1,13 @@
 // 鍵帽與印字原本一顆畫一次，一格要兩百多次，手機最吃力。這裡把同材質的鍵併成一個大零件一次畫完。
-// 每顆鍵的下壓高度和發光照樣讀原本的鍵，畫面不變。原本的零件只是不畫，仍負責點擊判定。
+// 每顆鍵的下壓高度和發光照樣讀原本的鍵，畫面不變。原本的零件離開畫面，仍負責點擊判定。
 function mergeKeys({T,scene,keys}){
  const light=!!window.Quality?.light;
- // 手機：併掉的零件不再逐格更新位置，點擊判定要用到的那一刻才算。
+ // 併掉的零件離開畫面，不再逐格走訪，點擊判定要用到的那一刻才算位置。
+ // 不能只設成看不見：點擊只認看得見的零件，212～214 因此點鍵帽沒有反應。
+ const spare=[];
  function rest(o){
-  const cast=o.raycast;
-  o.updateMatrixWorld=o.updateWorldMatrix=()=>{};
+  const cast=o.raycast,row=o.parent.children;
+  row.splice(row.indexOf(o),1);
   o.raycast=function(...a){this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix);cast.apply(this,a)};
  }
  const all=[...keys].filter(([name,k])=>name.startsWith('Key_')&&k.node.parent).map(([,k])=>k);
@@ -20,7 +22,7 @@ function mergeKeys({T,scene,keys}){
    if(!o.isMesh||!o.visible)return;
    const own=o.material===key.cap,id=own?'cap/'+o.material.name+key.base.getHexString():o.material.uuid;
    if(!groups.has(id))groups.set(id,{own,base:own&&key.base.clone(),items:[]});
-   groups.get(id).items.push({o,slot:i+1});
+   groups.get(id).items.push({o,slot:i+1});(key.spare??=[]).push(o);
   });
  });
  const point=new T.Vector3(),local=new T.Matrix4(),turn=new T.Matrix3(),batches=[];
@@ -57,7 +59,7 @@ function mergeKeys({T,scene,keys}){
   const mesh=new T.Mesh(out,first.material);
   mesh.name='合批'+(own?'鍵帽':'印字');mesh.renderOrder=first.renderOrder;mesh.receiveShadow=first.receiveShadow;mesh.castShadow=false;mesh.layers.mask=first.layers.mask;
   board.add(mesh);batches.push(mesh);
-  for(const {o} of items){o.visible=false;o.updateMatrix();o.matrixAutoUpdate=false;if(light)rest(o)}
+  for(const {o} of items){o.updateMatrix();spare.push(o)}
  }
  // 待機線框也是一顆鍵兩條。點醒前鍵帽不動，點醒後鍵盤線框是熄掉的，直接按原位併好。
  const wires=new Map(),owner=new Map();
@@ -75,6 +77,7 @@ function mergeKeys({T,scene,keys}){
   first.parent.add(mesh);
   for(const o of lines){o.visible=false;if(light)o.updateMatrixWorld=o.updateWorldMatrix=()=>{}}
  }
+ spare.forEach(rest);
  function read(m,own,base){
   const prev=m.onBeforeCompile,cache=m.customProgramCacheKey();
   m.customProgramCacheKey=()=>cache+'/batch';

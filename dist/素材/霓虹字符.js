@@ -110,20 +110,34 @@ void main() {
   float depthScale = uFocal * uRes.y * uCell / max(-rd.z, 0.05);
   vec3 flow = vec3(0.9 * sin(uTime * 0.05), uTime * 0.22, 0.6 * sin(uTime * 0.037));
   vec3 accum = vec3(0.0);
+  // 九成格子是空的。沒有游標和點擊時先判斷有沒有字，空格不再算顏色與亮度，畫面相同。
+  bool stirred = uHover.w > 0.001;
+  for (int c = 0; c < ${CLICK_SLOTS}; c++) stirred = stirred || uClicks[c].w > 0.0;
+  bool whole = uIntro >= 2.395;
+  float seen = 1e9;
+  vec3 shift = vec3(0.0);
 
   for (int i = 0; i < ${MAX_STEPS}; i++) {
     if (float(i) >= count) break;
     float tt = t + float(i) * stepLen;
     float layer = floor(L.z);
-    vec3 Lp = L + vec3(h21(vec2(layer, 5.3) + uSeed), h21(vec2(layer, 8.1) + uSeed), 0.0) - flow;
+    if (layer != seen) {
+      seen = layer;
+      shift = vec3(h21(vec2(layer, 5.3) + uSeed), h21(vec2(layer, 8.1) + uSeed), 0.0);
+    }
+    vec3 Lp = L + shift - flow;
     vec3 cell = floor(Lp);
-    float appear = clamp((uIntro - min(1.34, abs(cell.x) * 0.012 + abs(cell.y) * 0.016) - h31(cell + uSeed + 19.0) * 0.7) / 0.35, 0.0, 1.0);
+    float appear = whole ? 1.0 : clamp((uIntro - min(1.34, abs(cell.x) * 0.012 + abs(cell.y) * 0.016) - h31(cell + uSeed + 19.0) * 0.7) / 0.35, 0.0, 1.0);
     if (appear > 0.0) {
       float cycle = uTime * (0.06 + 0.07 * h31(cell + uSeed + 2.7)) + h31(cell + uSeed + 4.9);
       float slot = floor(cycle);
       float phase = cycle - slot;
       vec3 id = cell + slot * 31.0;
       bool present = h31(id + uSeed + 13.7) < uDensity;
+      if (!present && !stirred) {
+        L += dL;
+        continue;
+      }
       float power = present ? (1.0 + 1.6 * h31(id + uSeed + 9.0)) * smoothstep(0.0, 0.2, phase) * (1.0 - smoothstep(0.7, 1.0, phase)) : 0.0;
       vec3 color = pick(h31(id + uSeed + 3.0));
       float rate = 4.0;
@@ -378,6 +392,28 @@ const PROGRAMS = {
   composite: { source: COMPOSITE, uniforms: ['uScene', 'uRes', 'uFade', 'uAberration', 'uLightMode', 'uOpacity','uRipple','uFront','uPlane'] }
 };
 
+// 手機把一次重畫拆成三格做，中間每格依鏡頭把上一張牆推到現在的透視，牆不會慢半拍，也不會有一格特別重。
+// 電腦維持一次畫完，著色器不變。
+const SPLIT = Boolean(window.Quality?.light);
+if (SPLIT) {
+  const warp = `uniform mat3 uWarp;
+vec2 follow(vec2 uv){vec2 a=vec2(uRes.x/uRes.y,1.);vec3 q=uWarp*vec3((uv-.5)*a,1.);return q.xy/max(q.z,1e-3)/a+.5;}
+`;
+  PROGRAMS.composite.source = COMPOSITE.replace('out vec4 outColor;', 'out vec4 outColor;\n' + warp).replace('texture(uScene, uv)', 'texture(uScene, follow(uv))');
+  PROGRAMS.accum.source = ACCUM.replace('out vec4 outColor;', 'out vec4 outColor;\n' + warp).replace('texture(uPrev, uv)', 'texture(uPrev, follow(uv))');
+  PROGRAMS.composite.uniforms.push('uWarp');
+  PROGRAMS.accum.uniforms.push('uWarp');
+}
+// 牆心平面上的點：牆面座標 → 畫面。兩個鏡頭的這張表相接，就是舊畫面推到新鏡頭的位移。
+const sight = ([U, V], C, f) => [f * U[0], f * V[0], f * C[0], f * U[1], f * V[1], f * C[1], -U[2], -V[2], -C[2]];
+const shiftView = (from, to) => {
+  const [a, b, c, d, e, f, g, h, i] = from, A = e * i - f * h, B = f * g - d * i, D = d * h - e * g, k = 1 / (a * A + b * B + c * D);
+  const inv = [A, c * h - b * i, b * f - c * e, B, a * i - c * g, c * d - a * f, D, b * g - a * h, a * e - b * d].map(v => v * k);
+  const m = (r, s) => to[r * 3] * inv[s] + to[r * 3 + 1] * inv[3 + s] + to[r * 3 + 2] * inv[6 + s];
+  return [m(0, 0), m(1, 0), m(2, 0), m(0, 1), m(1, 1), m(2, 1), m(0, 2), m(1, 2), m(2, 2)];
+};
+const STILL = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+
 const NAMES = Object.keys(PROGRAMS);
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -530,6 +566,7 @@ function create(canvas){
       atlasKey: '',
       targets: null,
       flip: 0,
+      taken: null, shown: null, step: 0, began: 0, since: 0,
       fresh: true,
       pointer: { x: 0, y: 0, inside: false },
       hover: { x: 0, y: 0, vx: 0, vy: 0, presence: 0, placed: false },
@@ -695,7 +732,8 @@ function create(canvas){
       gl.bindTexture(gl.TEXTURE_2D, texture);
     };
 
-    const render = (dt,flash) => {
+    // split 是這一格要做到哪一步：undefined 一次畫完，0、1 各畫半面，2 做光暈，3 只跟鏡頭。
+    const render = (dt,flash,split) => {
       const { scene, down, blur, up, accum, composite } = programs;
       if (!scene || !down || !blur || !up || !accum || !composite || broken || gl.isContextLost()) return;
       const s = settings;
@@ -709,7 +747,10 @@ function create(canvas){
       gl.disable(gl.BLEND);
       gl.bindVertexArray(vao);
 
-      syncAngles();
+      let front=0;
+      const [U, V, N] = axes, view = SPLIT ? sight(axes, center, focal) : null;
+      if (split === undefined || split === 0) {
+      state.taken = view;
       const u = scene.uniforms;
       gl.useProgram(scene.program);
       bind(0, state.atlas.texture);
@@ -719,7 +760,6 @@ function create(canvas){
       gl.uniform1f(u.uCount, state.atlas.count);
       const cell = s.cellSize / state.height;
       gl.uniform1f(u.uCell, cell);
-      const [U, V, N] = axes;
       gl.uniform3fv(u.uCenter,center);
       gl.uniformMatrix3fv(u.uBasis, false, [...U, ...V, ...N]);
       gl.uniform1f(u.uFocal, focal);
@@ -740,7 +780,6 @@ function create(canvas){
         clickData[index * 4 + 2] = state.clock - click.start;
         clickData[index * 4 + 3] = 1;
       });
-      let front=0;
       if(flash?.click>=0){
         // 和手動點擊走同一個牆面投影及字符發光。只把波的尺度放大到首屏。
         const origin=project(flash.x*state.width,(1-flash.y)*innerHeight-state.top);
@@ -753,8 +792,18 @@ function create(canvas){
       }
       gl.uniform4fv(u.uClicks, clickData);
       gl.uniform1f(u.uIntro, state.intro);
-      draw(scene, targets.scene, targets.scene.width, targets.scene.height);
+      }
+      if (split === undefined) draw(scene, targets.scene, targets.scene.width, targets.scene.height);
+      else if (split < 2) {
+        const { width, height } = targets.scene, half = height >> 1;
+        bind(0, state.atlas.texture);
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(0, split * half, width, split ? height - half : half);
+        draw(scene, targets.scene, width, height);
+        gl.disable(gl.SCISSOR_TEST);
+      }
 
+      if (split === undefined || split === 2) {
       let source = targets.scene;
       targets.levels.forEach(level => {
         gl.useProgram(down.program);
@@ -801,13 +850,17 @@ function create(canvas){
       gl.uniform1f(au.uGlow, s.glow * (s.lightMode ? 0.25 : 1.8));
       const tau = s.trails * 0.15;
       gl.uniform1f(au.uBlend, state.fresh || tau <= 0.001 ? 1 : 1 - Math.exp(-Math.max(dt, 1 / 240) / tau));
+      if (SPLIT) gl.uniformMatrix3fv(au.uWarp, false, state.fresh || !state.shown ? STILL : shiftView(state.taken, state.shown));
       draw(accum, write, w, h);
       state.flip = 1 - state.flip;
       state.fresh = false;
+      state.shown = state.taken;
+      }
 
       const cu = composite.uniforms;
       gl.useProgram(composite.program);
-      bind(0, write.texture);
+      bind(0, targets.trail[state.flip].texture);
+      if (SPLIT) gl.uniformMatrix3fv(cu.uWarp, false, split === undefined ? STILL : shiftView(view, state.shown));
       gl.uniform1i(cu.uScene, 0);
       gl.uniform2f(cu.uRes, w, h);
       gl.uniform1f(cu.uFade, s.fade);
@@ -845,6 +898,18 @@ function create(canvas){
       state.top = canvas.offsetTop;
       state.ratio = pixelHeight / height;
       state.fresh = true;
+      state.shown = null;
+    };
+
+    // 直接跳到別段時，舊畫面推不過去，改成當場整張重畫。
+    const near = view => {
+      const m = shiftView(view, state.shown), a = state.width / state.height / 2;
+      const ok = [[-a, -.5], [a, -.5], [-a, .5], [a, .5]].every(([x, y]) => {
+        const z = m[2] * x + m[5] * y + m[8];
+        return z > .3 && Math.hypot((m[0] * x + m[3] * y + m[6]) / z - x, (m[1] * x + m[4] * y + m[7]) / z - y) < .3;
+      });
+      if (!ok) state.fresh = true;
+      return ok;
     };
 
     const pending = () => NAMES.filter(name => jobs[name]);
@@ -864,7 +929,8 @@ function create(canvas){
     };
 
     // calm 0～1（154）：捲進讀字段落時放慢字符流動與換字、壓低閃爍，不搶文字。
-    const frame = (now, progress, camera, flash, calm = 0) => {
+    // gap 只有手機分格時會傳：隔多少毫秒才重新起筆。still 是畫面停著，沒輪到起筆就不用跟鏡頭。
+    const frame = (now, progress, camera, flash, calm = 0, gap, still) => {
       if (!ready()) return;
       if (state.width !== canvas.clientWidth || state.height !== canvas.clientHeight || state.wall !== window.Quality?.wall || !state.targets) resize();
       state.intro = progress * INTRO_SECONDS;
@@ -914,7 +980,18 @@ function create(canvas){
       const goal = target ? 1 : 0;
       hover.presence += (goal - hover.presence) * (1 - Math.exp(-dt / (goal > hover.presence ? 0.25 : 0.6)));
       if (!target && hover.presence < 0.001) hover.placed = false;
-      render(dt,flash);
+      state.since += dt;
+      let split;
+      if (gap !== undefined && SPLIT && state.shown && near(sight(axes, center, focal))) {
+        if (state.step) split = state.step;
+        else if (now - state.began >= gap) split = 0;
+        else if (still) return;
+        else split = 3;
+      }
+      if (!split) state.began = now;
+      state.step = split < 2 ? split + 1 : 0;
+      render(Math.min(0.05, state.since),flash,split);
+      if (split === undefined || split === 2) state.since = 0;
     };
     const locate = event => {
       const rect = container.getBoundingClientRect();

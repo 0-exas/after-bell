@@ -29,6 +29,7 @@
   const direct=scene.children.find(o=>o.isDirectionalLight);
   const plates=mergeKeys(ctx),light=!!window.Quality?.light;
   let shade=false;
+  const unseen=()=>light&&ctx.vanish>=.999;
   if(light){
     // 看不見的草丘只用來擋住沉到地平線下的線材。手機每三格取一點，形狀夠用。
     const grid=window.MeadowWorld,g=terrain?.geometry;
@@ -101,7 +102,7 @@
       direct.intensity*=(1-.27*focus)*(1-.2*dim);scene.environmentIntensity*=(1-.46*focus)*(1-.34*dim);
       document.documentElement.style.setProperty('--wall',(1-.69*focus)*(1-.55*dim)+'');
     }else document.documentElement.style.removeProperty('--wall');
-    charge.before(t);
+    charge.before(t,unseen());
   }
   const before=scene.onBeforeRender;
   scene.onBeforeRender=function(r,s,cam,...args){
@@ -118,8 +119,8 @@
    frame.copy(screen.matrixWorld).multiply(new T.Matrix4().makeTranslation(0,17.2,12.74));
    const turn=MeadowScore.turn;
    if(t>turn.start&&t<turn.land&&!manual())follow(turn);
-   if(t<=4){cases.forEach(g=>g.visible=false);contact(frame,null,0,0,0);picker.hide();daylight.update({page,phase:0});edge.update({phase:0,choose:0});return}
-   charge.after(t,frame);
+   if(t<=4){cases.forEach(g=>g.visible=false);cases.batch?.show(false,!!Home.warm&&!Home.warmWire);contact(frame,null,0,0,0);picker.hide();daylight.update({page,phase:0});edge.update({phase:0,choose:0});return}
+   charge.after(t,frame,unseen());
    const aspect=innerWidth/innerHeight,narrow=aspect<=1.12;
    function shot(q,v,f,k){
      if(manual())return;
@@ -156,6 +157,7 @@
    const inside=E(61,65)*(1-E(78,82));
    const phase=picker.update(t,narrow,nowMs);
    const {active,bright,bounds}=orbit.pose(page,phase,nowMs,seat,aspect);
+   cases.batch?.show(cases.some(g=>g.visible));
    window.orbitView=MeadowScore.editing?{T,camera,rigs:ctx.rigs,seat,aspect}:null;
    contact(frame,active,inside*.74,bright,t-60,camera);
    picker.present();

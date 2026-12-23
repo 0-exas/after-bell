@@ -96,6 +96,14 @@ function backdrop(now,scroll,visible,view){
   glyphs.style.opacity=visible*(1-.5*calm);
   // 154：背景牆直幅也蓋滿全畫面，不再需要捲離時把下方的牆往上拉開。
   if(beam>0)paintRays?.(now,1);
+  // 手機平常把一次重畫拆成三格。開機、點醒的波前仍整張即時畫。
+  if(Quality.light&&!Quality.whole&&visible>0&&lastField>0&&!reduced.matches&&!MeadowScore.entryMode&&!MeadowScore.editing&&flash.sweep===lastSweep&&flash.click<0&&!flash.wave){
+    const still=scroll===lastScroll;
+    paintGlyphs?.(now,1,wallCamera(view,scroll),flash,calm,still?Quality.wallRest:Quality.wallGap,still);
+    lastScroll=scroll;
+    lastField=now;
+    return;
+  }
   // 停駐時與草丘分幀繪製，運鏡時優先更新透視。
   if(visible>0 && (reduced.matches || MeadowScore.entryMode || flash.sweep!==lastSweep || flash.click>=0 ||
     (scroll!==lastScroll && (MeadowScore.editing||now-lastField>=(Quality.wallGap-2))) || now-lastField>=Quality.wallRest && (Home.windowRevision!==now || now-lastField>68))){

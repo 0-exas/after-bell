@@ -30,7 +30,7 @@ function glassPass({T,scene,parts,renderer},cases){
    slit:{value:new T.Vector4(-6,0,6,0)},glow:{value:0},shadowing:{value:GLASS_BLOCKS.shadow},lens:{value:GLASS_BLOCKS.lens}
  };
  const mats=new Set();
- for(const g of cases)g.traverse(o=>{
+ for(const g of [...cases,cases.batch].filter(Boolean))g.traverse(o=>{
    const m=o.material;
    if(!m||mats.has(m))return;
    mats.add(m);
