@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>街機遊戲</title>
+  <link rel="stylesheet" href="arcade.css">
+  <script defer src="來源/mines-engine.js"></script>
+  <script defer src="cabinet.js"></script>
+  <script defer src="games.js"></script>
+  <script defer src="mines.js"></script>
+</head>
+<body>
+  <main class="cabinet">
+    <header>
+      <div><small id="edition"></small><h1 id="title">載入遊戲</h1></div>
+      <output id="score"></output>
+      <button id="exit" aria-label="返回遊戲清單" title="返回遊戲清單（Esc）">離開</button>
+    </header>
+    <div class="stage">
+      <canvas id="screen" width="320" height="192" aria-label="遊戲畫面"></canvas>
+      <div id="minefield" role="group" aria-label="踩地雷棋盤" hidden></div>
+      <section id="overlay" aria-labelledby="message">
+        <div class="card">
+          <h2 id="message"></h2><p id="help"></p><button id="start">開始遊戲</button>
+        </div>
+      </section>
+    </div>
+    <footer><span id="instructions"></span><button id="pause" title="暫停或繼續（P）" hidden>暫停</button><button id="reset">重新開始</button></footer>
+    <nav id="pad" aria-label="觸控操作"></nav>
+  </main>
+</body>
+</html>

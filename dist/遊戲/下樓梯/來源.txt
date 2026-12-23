@@ -1,0 +1,5 @@
+iPel / NS-SHAFT (Apache License 2.0)
+https://github.com/iPel/NS-SHAFT/tree/03a2b16660d328516fa8ff80d0428a56a1396f46
+此切片收錄上游 main.js、bg.png、led.png 與 LICENSE。index.html 是本專案為本機遊玩另寫的入口。
+原作 NS-SHAFT 由 NAGI-P SOFT 製作。
+本站在 main.js 加入正式首頁的共用遊戲視窗、落地通知、時間推進與還原畫面功能。雙人彩蛋獨立編寫於鄰近街機目錄的唱片室.js。

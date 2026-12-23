@@ -1,0 +1,112 @@
+/* 全站共用介面。首頁、選片、開盒與六款遊戲都讀這一份，改一次全站一起變。
+   標準取自頁首的捲動提示與玻璃控制列。後台的面板不套用。
+   按鈕分四種：玻璃（一般操作）、白光（這一頁最想請你按的那顆）、文字（導航、片目）、鍵帽（遊戲操作鍵）。 */
+@font-face{font-family:"AB Icons";src:url("字體/圖示-AfterBell.woff2") format("woff2");font-display:block;unicode-range:U+2190-2193,U+2197,U+21A9,U+21B5,U+21BA,U+2691,U+2726,U+2739}
+/* 圓體沒收的字，由同一套 Chiron GoRound TC 補上（.agent/補字子集.py）。 */
+@font-face{font-family:"AB Fill";src:url("字體/補字-ChironGoRoundTC-介面.woff2");font-weight:100 900}
+@font-face{font-family:Ins;src:url("六盒環繞/Ins.ttf")}
+@font-face{font-family:CircleTC;src:url("六盒環繞/圓體.ttf");font-weight:100 900}
+:root{
+  --ui-ink:#eef2ff;        /* 主要文字 */
+  --ui-mute:#b9ccff;       /* 說明與標籤 */
+  --ui-gold:#ffdb8d;       /* 金色只給回應：滑過文字、按下、焦點、得分、解鎖 */
+  --ui-lamp:#efff75;       /* 刊頭那顆燈：頁首、段落標籤、片目裡目前這一片 */
+  --ui-deep:#0b1748;       /* 亮面上的深字 */
+  --ui-line:#b9d5ff61;     /* 描邊 */
+  --ui-skin:linear-gradient(125deg,#9cc2ff2e,#3a55b926 55%,#8fb2ff20);
+  --ui-milk:linear-gradient(170deg,#fffffff2,#e3eaffeb 60%,#cddaffe6);  /* 灌了白光的玻璃 */
+  --ui-plate-ink:#0a1030;
+  --ui-glow:0 4px 22px #6f95ff59;
+  --rail:clamp(18px,4vh,54px);  /* 下緣那一排離畫面底多遠 */
+  --ui-bright:linear-gradient(155deg,#c9e8ff,#f6f9ff 46%,#a6b7f8);
+  --glass-tint:#0b174a4d;
+  --ui-rim:inset 1px 1px 1.5px #ffefdc6b,inset -1px -2px 3px #a7bdff5e,0 4px 14px #04092055;
+  --ui-halo:0 0 20px #7fa5ff85;
+  --ui-font:"AB Icons",CircleTC,"AB Fill","Microsoft JhengHei UI",sans-serif;
+  --ui-label:500 clamp(11px,.94vw,15px)/1.55 var(--ui-font);
+  --ui-action:520 clamp(13px,1.05vw,17px)/1.2 var(--ui-font);
+}
+
+/* 玻璃本體。折射與反光由 玻璃.js 算好，這裡只管底色。 */
+.glass{border:0;background:var(--glass-tint);backdrop-filter:var(--glass,blur(9px) saturate(1.25));box-shadow:0 5px 18px #0308203d}
+.glass-light{position:absolute;inset:0;z-index:-1;width:100%;height:100%;border-radius:inherit;pointer-events:none}
+@media(prefers-reduced-transparency:reduce){.glass{background:#1b2c63;backdrop-filter:none}}
+
+/* 版面骨架，標準是頁首：左緣一條線（--gutter），上緣是刊頭，下緣一排（--rail）。
+   片名和說明靠左，這一頁要按的固定在右下角，頁首的「往下捲動」、選片、開盒、結尾都在同一個位置。分組靠留白與位置，不畫分隔線。 */
+.words{position:absolute;left:var(--gutter);color:var(--ui-ink);pointer-events:none}
+.words h2{margin:0;font:560 1.42em/1.3 var(--ui-font);letter-spacing:.02em}
+.words p{margin:.7em 0 0}
+.words small{display:block;margin-top:.45em;font:var(--ui-label);letter-spacing:.1em;color:var(--ui-mute)}
+.acts{position:absolute;right:var(--gutter);bottom:var(--rail);height:52px;display:flex;align-items:center;gap:10px;pointer-events:auto;white-space:nowrap}
+
+/* 按鈕只有兩種。玻璃藥丸是一般操作，灌了白光的玻璃是這一頁最想請你按的那顆，和結尾的 s. 同一種材質。 */
+body #score-next,.acts>button,.steps,.reel-tools,.load-disc{
+  position:relative;box-sizing:border-box;height:44px;padding:0 1.35em;border:0;border-radius:22px;font:var(--ui-action);letter-spacing:.05em;color:var(--ui-ink);white-space:nowrap;cursor:pointer;
+  text-shadow:0 1px 4px #060d3480;transition:background .2s,box-shadow .2s,color .12s;
+}
+body #score-next{position:absolute;bottom:calc(var(--rail) + 4px)}
+body #score-next:is(:hover,:focus-visible),.acts>button:not(.milk):is(:hover,:focus-visible),.steps button:is(:hover,:focus-visible){background-color:#a9c6ff38}
+.acts>.milk{padding-inline:1.7em;font-weight:620;color:var(--ui-plate-ink);text-shadow:none;background:var(--ui-milk);box-shadow:var(--ui-glow)}
+.acts>.milk:is(:hover,:focus-visible):not(:disabled){box-shadow:var(--ui-glow),0 0 26px #a9c4ff8c}
+/* 併成一顆的玻璃：上一片與下一片、遊玩時的聲音與返回。 */
+:is(.steps,.reel-tools){display:flex;align-items:center;padding:0 6px;cursor:default}
+:is(.steps,.reel-tools) button{height:44px;min-width:46px;padding:0 .8em;border:0;border-radius:22px;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-shadow:inherit;cursor:pointer;transition:background .2s,color .12s}
+.steps button{font-size:1.25em}
+.reel-tools button:is(:hover,:focus-visible){color:var(--ui-gold)}
+
+/* 直幅手機：下緣那一排要同時放得下控制列和兩顆按鈕。 */
+@media(max-aspect-ratio:112/100){
+  .glass-dock{padding:4px 6px}.glass-dock button{width:44px}
+  .acts{gap:8px}.acts>button{padding-inline:1.05em}.acts>.milk{padding-inline:1.2em}
+  .steps{padding:0 2px}.steps button{min-width:40px;padding:0 .4em}
+}
+
+/* 舊版街機頁（遊戲展場）仍用的按鈕。 */
+.album :is(footer button,#options button,#start,#try,#finish,#again){
+  font:var(--ui-action);letter-spacing:.05em;color:var(--ui-ink);
+  min-height:42px;padding:.72em 1.25em;border:1px solid var(--ui-line);border-radius:99px;
+  background:radial-gradient(circle at var(--glass-x,30%) var(--glass-y,0%),#ffffff30,transparent 58%),var(--ui-skin);
+  box-shadow:var(--ui-rim);backdrop-filter:blur(10px);white-space:nowrap;cursor:pointer;
+  transition:box-shadow .2s,border-color .2s,color .12s;
+}
+.album :is(#start,#try,#finish,#again){
+  color:var(--ui-deep);border-color:#e6f2ff;font-weight:620;padding-inline:1.6em;backdrop-filter:none;
+  background:radial-gradient(circle at var(--glass-x,30%) var(--glass-y,0%),#fff,transparent 62%),var(--ui-bright);
+  box-shadow:inset 0 1px 1px #fff,inset 0 -3px 6px #6d86e06b,0 5px 20px #3c6cf05c;
+}
+.album :is(footer button,#options button,#start,#try,#finish,#again):is(:hover,:focus-visible):not(:disabled){
+  border-color:#dfeaff;box-shadow:var(--ui-rim),var(--ui-halo);
+}
+
+/* 二、文字按鈕 */
+:is(#spirit-stage #spirit-enter,.album :is(.toolbar button,#keep,#back,#collect,#source)){
+  font:var(--ui-action)!important;letter-spacing:.05em;color:var(--ui-ink);background:none;border:0;box-shadow:none;
+  padding:.72em 0;text-decoration:none;text-shadow:0 1px 5px #070d3a;cursor:pointer;transition:color .12s;
+}
+:is(#spirit-stage #spirit-enter,.album :is(.toolbar button,#keep,#back,#collect,#source),.signature):is(:hover,:focus-visible):not(:disabled){color:var(--ui-gold);text-decoration:none}
+
+/* 三、鍵帽：沿用鍵盤模型的方角與厚度，按下會沉。 */
+.album #pad button{
+  font:var(--ui-action);letter-spacing:.04em;color:var(--ui-ink);min-width:46px;min-height:42px;padding:.55em 1em;border:1px solid #c6dbff70;border-radius:9px;
+  background:linear-gradient(170deg,#8fb0ff52,#2b3f9a66 70%);box-shadow:inset 0 1px 1px #ffffff73,inset 0 -2px 4px #0a154566,0 4px 0 #0c1550,0 8px 14px #03061c80;
+  transition:transform .07s,box-shadow .07s;
+}
+
+/* 四、回應：按下一律轉金，鍵盤焦點一律金框。#_#_#_ 不存在，只用來讓這條壓過上面各種按鈕的底色。 */
+:is(#_#_#_,body #score-next,.acts>button,.steps button,.reel-tools button,.album :is(footer button,#start,#try,#finish,#again,#options button)):active:not(:disabled),
+:is(#_#_#_,.album #options button).lit{color:var(--ui-deep);border-color:#fff0c4;background:var(--ui-gold);box-shadow:0 0 22px #ffe29a99}
+.album #pad button:is(:active,.held){color:var(--ui-deep);border-color:#fff0c4;background:var(--ui-gold);transform:translateY(3px);box-shadow:inset 0 1px 1px #fff,0 1px 0 #6b5320,0 0 18px #ffe29a80}
+:is(#mast,.signature,#score-next,#spirit-enter,#wake-pc,#to-discs,#liner button,#disc-room button,.acts button,.glass-dock button,.album :is(button,a)):focus-visible{outline:2px solid var(--ui-gold);outline-offset:4px}
+:is(#liner,#disc-room,.album) button:disabled{opacity:.45;cursor:default}
+
+/* 五、標籤與說明 */
+#disc-room small,.album .toolbar span,.album .track,.album #edition,.album .sub,.album #instructions{font:var(--ui-label);letter-spacing:.1em;color:var(--ui-mute)}
+.album .track{color:var(--ui-gold)}
+/* 長按放入：金色由左往右推進白光，推滿就送片。 */
+#disc-room#disc-room#disc-room .insert.holding{color:var(--ui-deep);background:var(--ui-milk)}
+
+/* 點擊時的金色像素（介面.js） */
+.ui-spark{position:fixed;left:0;top:0;z-index:90;width:6px;height:6px;border-radius:1.5px;pointer-events:none;background:var(--ui-gold);box-shadow:0 0 9px #ffc65c}
+@media(max-aspect-ratio:112/100){:root{--ui-label:500 clamp(11px,2.9vw,14px)/1.5 var(--ui-font);--ui-action:520 clamp(13px,3.6vw,16px)/1.2 var(--ui-font)}}
+@media(prefers-reduced-motion:reduce){.ui-spark{display:none}}

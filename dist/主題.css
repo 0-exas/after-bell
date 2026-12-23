@@ -1,0 +1,31 @@
+/* 正午主題。夜間主題的數值都在原本的樣式裡，這裡只寫白底時的差別。
+   原則：背景整片是白，文字只有清楚的黑字，沒有暈影、光暈和陰影。 */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){z-index:1}
+/* 走出螢幕、站在草丘裡的結尾維持原色。 */
+.noon body:not(.outdoors){
+  --ui-ink:#15171a;--ui-mute:#5b616b;--ui-gold:#ffc83d;--ui-deep:#15171a;--ui-line:#15171a2e;--ui-lamp:#15171a;
+  --ui-milk:#15171a;--ui-plate-ink:#fff;--ui-glow:0 4px 16px #15171a26;--glass-tint:#ffffff73;
+}
+.noon body{background:linear-gradient(#fbfbfa,#f4f4f3 55%,#eceded) fixed}
+/* 夜色與光束在白底沒有角色，收掉。走進結尾的草丘時才換回原畫。 */
+.noon body:not(.outdoors) #meadow,.noon #blue-rays{opacity:0!important}
+/* 字符牆改成印在紙上的極淡藍墨，漣漪經過才看得清楚，不弄髒字旁的白。 */
+.noon #neon-field{filter:invert(1) hue-rotate(180deg) saturate(1.6);mix-blend-mode:multiply;opacity:calc(var(--wall,1)*var(--leave,1)*.34)!important}
+.noon :is(#light-flow,#power-hint){filter:invert(1) hue-rotate(180deg);mix-blend-mode:multiply}
+.noon #score-stage::after{display:none}
+.noon body:not(.outdoors) :is(.signature,#mast,#mast *){color:var(--ui-ink);text-shadow:none;filter:none}
+.noon body:not(.outdoors) .signature.signature canvas{filter:brightness(0)}
+.noon #mast i{background:var(--ui-ink);box-shadow:none}
+.noon body:not(.outdoors) .glass-dock,.noon body:not(.outdoors) .glass-dock button{color:var(--ui-ink);filter:none;text-shadow:none}
+.noon body:not(.outdoors) :is(.glass,.glass *,#liner *,#to-discs){text-shadow:none}
+.noon body:not(.outdoors) .glass{box-shadow:0 4px 14px #15171a14}
+.noon #liner li [aria-current] i{box-shadow:none}
+#theme .rays{transition:opacity .2s}
+#theme[aria-pressed=false] .rays{opacity:.55}
+/* 開盒與回應色。金色在白底當字看不清楚，改成深字加金底。 */
+.noon #disc-room,.noon #disc-room p{color:var(--ui-ink)}
+.noon body:not(.outdoors) :is(#spirit-stage #spirit-enter,.signature):is(:hover,:focus-visible){color:#8f5b00}
+.noon .ui-spark{box-shadow:none;background:var(--ui-ink)}
+/* 遊戲裡一律是夜景，返回列維持夜間的玻璃與白字。 */
+.noon body .reel-tools.reel-tools.reel-tools{--glass-tint:#0b174a4d;color:#fff;box-shadow:0 5px 18px #0308203d}

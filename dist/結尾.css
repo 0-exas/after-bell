@@ -1,0 +1,15 @@
+/* 結尾。按鈕樣式在 介面.css。--leave 讓選片的文字與亮點牆退場。 */
+#ending{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;visibility:hidden}
+.ending #disc-title{opacity:var(--leave,1)!important}
+.ending #liner{--in:var(--leave,1)!important}
+.ending #liner *{pointer-events:none!important}
+.ending #neon-field{opacity:calc(var(--wall,1)*var(--leave,1))!important}
+.outdoors #score-stage,.outdoors #score-stage *{visibility:hidden!important}
+.outdoors #meadow{filter:none!important}
+#ending-copy{position:fixed;inset:0;z-index:3;pointer-events:none;visibility:hidden;font:420 clamp(15px,1.32vw,22px)/1.86 var(--ui-font);letter-spacing:.025em}
+#ending-copy::before{content:"";position:fixed;inset:auto 0 0;height:46vh;z-index:-1;opacity:var(--read,0);background:linear-gradient(0deg,#061244d9,#06124466 46%,#06124400)}
+/* 致謝站在頁首「下課鐘響後」的同一條左緣，下方留給控制列。 */
+#ending-copy .words{bottom:calc(var(--rail) + 78px);opacity:var(--read,0);color:#fff;text-shadow:0 1px 18px #04103acc,0 0 3px #04103a99}
+#ending-copy p{margin:0;max-width:22em}
+#ending-copy .acts>*{opacity:var(--exit,0)}
+#ending-copy[inert] .acts{pointer-events:none}

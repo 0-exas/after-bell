@@ -1,0 +1,28 @@
+/* 選片取代舊目錄。保留最後一個視窗的捲動空間，讓播放頭能到 100%。 */
+#story-content:has(> #archive[hidden])::after{content:"";display:block;height:100vh}
+#hill-actor{outline:none!important}
+#neon-field{opacity:var(--wall,1)!important}
+/* 版面骨架在 介面.css。片名放大當刊頭，說明接在下面；下緣一排由左到右是控制列、六片片目、換片與開盒。
+   --in 是這一段的淡入。直接加在各件上，不加在外框：外框半透明時，玻璃會折不到後面的畫面。 */
+#liner{position:absolute;inset:0;z-index:37;pointer-events:none;font:420 clamp(13px,min(1.16vw,2.06vh),20px)/1.72 var(--ui-font);letter-spacing:.02em}
+#liner[hidden]{display:none}
+#liner .words{top:33vh;width:min(24vw,43vh);opacity:var(--in,1)}
+#liner .words p{text-wrap:balance}
+#liner ol{position:absolute;left:calc(var(--gutter) + var(--dock,140px) + 2.2vw);bottom:var(--rail);height:52px;display:flex;align-items:center;gap:clamp(8px,1.5vw,30px);margin:0;padding:0;list-style:none;pointer-events:auto;opacity:var(--in,1)}
+#liner li button{position:relative;display:flex;align-items:center;gap:.55em;padding:0;border:0;background:none;color:var(--ui-mute);font:460 clamp(11px,.94vw,16px)/1 var(--ui-font);letter-spacing:.04em;white-space:nowrap;cursor:pointer;text-shadow:0 1px 5px #060d34;transition:color .15s}
+#liner li button::after{content:"";position:absolute;inset:-14px -6px}
+#liner li button:is(:hover,[aria-current]){color:var(--ui-ink)}
+#liner li button[aria-current]{font-weight:640}
+/* 目前這一片亮起頁首刊頭的那顆燈。 */
+#liner li i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--ui-lamp);opacity:0;transform:scale(.3);transition:opacity .2s,transform .3s cubic-bezier(.2,1.6,.4,1)}
+#liner li [aria-current] i{opacity:1;transform:none;box-shadow:0 0 10px #e5ff6e80}
+#liner .acts>*{opacity:var(--in,1)}
+#disc-title[hidden]{display:none!important}
+#liner.rehearse{--in:.002!important;visibility:visible}
+#liner.rehearse *{pointer-events:none!important}
+@media(max-aspect-ratio:112/100){
+ #liner{font-size:clamp(13px,1.78vh,18px);line-height:1.6}
+ #liner .words{top:auto;bottom:calc(var(--rail) + 66px);width:calc(100vw - 2*var(--gutter))}
+ #liner .words p{min-height:3.2em}
+ #liner ol{display:none}
+}

@@ -1,0 +1,43 @@
+/* 往下兩段的文字編排。--u 是字級單位，跟著視窗寬或高較小的那邊走，整組一起縮放。
+   放大的那幾句用 Chiron Hei HK（昭源黑體）細字，改字後執行 .agent/大字子集.py。小字用 Chiron GoRound TC（圓體），年份用 Instrument Serif，標籤也用圓體大寫。 */
+@font-face{font-family:"Lesson GoRound";src:url("內文-ChironGoRoundTC-420-電腦課.woff2") format("woff2");font-weight:400 500;font-display:block}
+@font-face{font-family:"Lesson Display";src:url("大字-ChironHeiHK-電腦課.woff2") format("woff2");font-weight:200 400;font-display:block}
+.story{--u:min(1vw,1.78vh);position:absolute;z-index:36;left:var(--gutter);top:15.5vh;width:calc(var(--u)*43);pointer-events:none;color:var(--ui-ink);
+  font:400 calc(var(--u)*2.45)/1.5 var(--ui-font);letter-spacing:.01em;will-change:transform}
+#tower-copy{left:calc(100vw - var(--gutter) - var(--u)*39.5);width:calc(var(--u)*39.5);top:19vh}
+:is(#lesson-copy,#tower-copy){clip-path:inset(max(0px,calc(10vh - var(--copy-y,21vh))) -100vw -100vh)}
+.story-read{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 標籤：頁首刊頭的那顆燈先亮，字接著升起。 */
+.story-label{overflow:hidden;padding-left:1.5em;position:relative;font:500 clamp(10px,.82vw,14px)/1.6 var(--ui-font);letter-spacing:.13em;text-transform:uppercase;color:var(--ui-mute)}
+.story-label::before{content:"";position:absolute;left:1px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--ui-lamp);transform:scale(var(--draw,0))}
+.story-label span{display:block;transform:translateY(calc((1 - var(--draw,0))*110%))}
+.story-scene{position:absolute;left:0;right:0;margin-top:calc(var(--u)*2.1)}
+.story-line{width:max-content;white-space:nowrap}
+.story-line.cut{clip-path:inset(-.02em -1.2em -.04em)}
+.story-line :is(span,b){display:inline-block;font-weight:inherit}
+.story-line span{position:relative}
+.story-line b{transform-origin:50% 100%;will-change:transform,opacity}
+/* 每個字背後的實心方塊，消行與重畫時才出現。 */
+.story-line span::before{content:"";position:absolute;inset:12% 3%;border-radius:.13em;background:currentColor;transform:scale(var(--block,0))}
+.story-line:is(.giant,.wide,.row,.step,.cells){font-family:"Lesson Display","Lesson GoRound",var(--ui-font);font-weight:250;line-height:1.2;letter-spacing:0}
+.story-line.giant{font-size:calc(var(--u)*8.6);margin:.03em 0 .1em -.045em}
+.story-line.wide{font-size:calc(var(--u)*7.7);margin-left:-.05em}
+.story-line.row{font-size:calc(var(--u)*5.72);margin-left:-.05em}
+.story-line.step{font-size:calc(var(--u)*4.3);margin:.12em 0 .2em -.05em}
+.story-line.cells{font-size:calc(var(--u)*5.5);margin:.08em 0 .14em -.05em}
+.story-line.number{line-height:1.05;margin:.12em 0 .22em}
+.story-line.number .digit{font:400 calc(var(--u)*13)/.8 Ins,serif;letter-spacing:-.03em}
+.story-line.number span:last-child{margin-left:.75em}
+@media(max-aspect-ratio:112/100){
+  .story,#tower-copy{--u:min(1vw,.62vh);left:6.9vw;right:auto;width:calc(var(--u)*86);top:12vh;font-size:calc(var(--u)*4.7)}
+  .story-label{font-size:clamp(9px,2.45vw,14px)}
+  .story-scene{margin-top:calc(var(--u)*2.4)}
+  .story-line.giant{font-size:calc(var(--u)*16.6)}
+  .story-line.wide{font-size:calc(var(--u)*14.4)}
+  .story-line.row{font-size:calc(var(--u)*10.7)}
+  .story-line.step{font-size:calc(var(--u)*9.4)}
+  .story-line.cells{font-size:calc(var(--u)*12.1)}
+  .story-line.number .digit{font-size:calc(var(--u)*22)}
+  .story-line.number{margin:0 0 .08em}
+}
+@media(prefers-reduced-motion:reduce){.story-line span::before{display:none}}

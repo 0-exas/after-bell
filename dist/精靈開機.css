@@ -1,0 +1,12 @@
+/* 片頭：精靈畫布與略過鈕。 */
+#spirit-stage { position:fixed; inset:0; z-index:6; color:#edf4fc; color-scheme:dark; }
+#spirit-stage button { font:inherit; color:inherit; border:1px solid #a5c3df38; background:#182234ed; border-radius:7px; }
+#spirit-film { position:absolute; inset:0; width:100%; height:100%; }
+@media (prefers-reduced-motion:no-preference) {
+  main:has(#meadow:not([hidden]):not([data-phase])) { background:#05080e; }
+}
+.spirit-actions { position:absolute; bottom:max(16px,env(safe-area-inset-bottom)); left:max(16px,env(safe-area-inset-left)); right:max(16px,env(safe-area-inset-right)); display:flex; justify-content:space-between; pointer-events:none; }
+.spirit-actions button { padding:8px 14px; pointer-events:auto; font-size:13px!important; background:linear-gradient(155deg,#354052da,#101726eb)!important; box-shadow:inset 0 1px #ffffff24,0 3px 15px #0005; }
+.spirit-actions span { color:#b9dbfc; }
+#spirit-stage :focus-visible { outline:2px solid #a5ddff; outline-offset:2px; }
+#spirit-stage.in-flight .spirit-actions { display:none; }

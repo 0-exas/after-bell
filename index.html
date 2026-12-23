@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071676">
+  <script>try{if((new URLSearchParams(location.search).get('theme')||localStorage.getItem('after-bell-theme'))==='noon')document.documentElement.classList.add('noon')}catch{}</script>
+  <title>After Bell · 遊戲天堂</title>
+  <link rel="icon" href="dist/標籤圖示.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="dist/草丘.css">
+  <link rel="stylesheet" href="dist/精靈開機.css">
+  <link rel="stylesheet" href="dist/控制列.css">
+  <link rel="stylesheet" href="dist/捲動疊層.css">
+  <link rel="stylesheet" href="dist/首頁.css">
+  <link rel="stylesheet" href="dist/遊戲目錄.css">
+  <script defer src="dist/玻璃.js"></script>
+  <script defer src="dist/玻璃介面.js"></script>
+  <script defer src="dist/介面.js"></script>
+  <link rel="stylesheet" href="dist/六盒環繞/滾動文字.css">
+  <link rel="stylesheet" href="dist/六盒環繞/選片.css">
+  <link rel="stylesheet" href="dist/六盒環繞/開盒.css">
+  <link rel="stylesheet" href="dist/遊戲/正片/放映.css">
+  <link rel="stylesheet" href="dist/結尾.css">
+  <link rel="stylesheet" href="dist/介面.css">
+  <link rel="stylesheet" href="dist/主題.css">
+</head>
+<body>
+  <main aria-label="After Bell">
+    <canvas id="meadow" aria-hidden="true"></canvas>
+    <div id="score-stage" inert style="visibility:hidden">
+      <canvas id="blue-rays" aria-hidden="true"></canvas>
+      <canvas id="neon-field" aria-hidden="true"></canvas>
+      <canvas id="light-flow" aria-hidden="true"></canvas>
+      <button id="wake-pc" type="button" aria-label="按下主機電源鍵開機" hidden></button>
+      <canvas id="hill-actor" aria-label="Presario 電腦，開機後可用鍵盤操作" tabindex="0"></canvas>
+    </div>
+    <button type="button" class="signature" id="home-top" hidden aria-label="遊戲天堂，回到頁首"><canvas id="mast-mark" width="256" height="192" aria-hidden="true"></canvas>遊戲天堂</button>
+    <header id="mast" hidden>
+      <div class="index-copy">GAME PARADISE<br>TAIWAN &nbsp; / &nbsp; 2005 — 2012</div>
+      <div class="archive-no"><i></i> VOL. 01 &nbsp;—&nbsp; 06 GAMES<button type="button" id="to-discs">直接選片 ↓</button></div>
+      <div class="issue"><span>下課鐘響後</span><small>AN ARCHIVE OF AFTER-SCHOOL HOURS</small><small class="issue-year">TAIWAN &nbsp;·&nbsp; 2005 — 2012</small></div>
+    </header>
+    <button id="score-next" data-glass hidden aria-label="往下捲動，預覽下一段">往下捲動 ↓</button>
+    <section id="spirit-stage" aria-label="四隻精靈聚合開機動畫" hidden>
+      <canvas id="spirit-film" aria-label="四隻精靈合流，字符聚成 s.，句點跳動後穿過藍色筆畫，從螢幕拉遠看見電腦。"></canvas>
+      <div id="load-panel" role="status"><div id="load-log"></div><div id="load-pct"></div><div id="load-track"><i></i></div></div>
+      <nav class="spirit-actions" aria-label="開機動畫控制">
+        <button id="spirit-enter" type="button">略過片頭 <span aria-hidden="true">↗</span></button>
+      </nav>
+    </section>
+    <p id="notice" role="alert" hidden>這一頁的電腦場景需要 WebGL 2。請在瀏覽器設定開啟硬體加速，再重新整理。</p>
+    <noscript>請啟用 JavaScript 以繪製電腦場景。</noscript>
+  </main>
+  <div class="glass-dock" data-glass role="group" aria-label="聲音與主題">
+  <button id="music-sound" type="button" aria-label="電腦聲音與背景音樂" aria-pressed="true" title="靜音" hidden>
+    <svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 8h3l5-4v12l-5-4H3z"/><path class="audible" d="M15 7q2 3 0 6m3-9q4.5 6 0 12"/><path class="silent" d="m15 8 5 5m-5 0 5-5"/>
+    </svg>
+  </button>
+  <button id="wind-sound" type="button" aria-label="草丘微風聲" aria-pressed="true" title="關閉微風聲" hidden><span class="tray"><canvas width="48" height="40" aria-hidden="true"></canvas></span></button>
+
+  <button id="theme" type="button" aria-label="正午主題" aria-pressed="false" title="換成正午主題" hidden><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="4.2"/><path class="rays" d="M11 2v2.2M11 17.8V20M2 11h2.2M17.8 11H20M4.6 4.6l1.6 1.6M15.8 15.8l1.6 1.6M4.6 17.4l1.6-1.6M15.8 6.2l1.6-1.6"/></svg></button>
+  </div>
+  <div id="story-wrapper" hidden>
+    <div id="story-content">
+      <div id="story-distance" aria-hidden="true"></div>
+      <section id="archive" hidden aria-labelledby="archive-title" v-cloak>
+        <header>
+          <div><small>AFTER SCHOOL &nbsp; / &nbsp; VOL. 01</small><h2 id="archive-title">遊戲目錄</h2></div>
+          <button type="button" @click="goBack">回到首頁 ↑</button>
+        </header>
+        <div class="shelf">
+          <button v-for="(game,i) in games" :key="game.key" type="button" class="cartridge"
+                  aria-haspopup="dialog" @click="show(game)">
+            <span class="screen"><canvas width="192" height="120" aria-hidden="true" :ref="el => preview(el,game)"></canvas></span>
+            <span class="catalogue-line"><small>NO. {{ String(i+1).padStart(2,'0') }}</small><small>{{ game.tag }} · {{ game.year }}</small></span>
+            <strong>{{ game.title }}</strong>
+            <span class="synopsis">{{ game.controls }}</span>
+          </button>
+        </div>
+        <dialog ref="details" aria-labelledby="game-title" @close="selected=null">
+          <article v-if="selected">
+            <button type="button" autofocus aria-label="關閉介紹" @click="$refs.details.close()">×</button>
+            <small>{{ selected.english }} &nbsp; / &nbsp; {{ selected.year }}</small>
+            <h3 id="game-title">{{ selected.title }}</h3>
+            <p>{{ selected.origin }}</p><p>{{ selected.appeal }}</p>
+            <footer>{{ selected.edition }}<br>{{ selected.controls }}</footer>
+          </article>
+        </dialog>
+      </section>
+    </div>
+  </div>
+
+  <script defer src="dist/草丘空間.js"></script>
+  <script defer src="dist/草丘著色器.js"></script>
+  <script defer src="dist/草丘航線.js"></script>
+  <script defer src="dist/草丘繪製.js"></script>
+  <script defer src="dist/結尾.js"></script>
+  <script defer src="dist/草丘微風.js"></script>
+  <script defer src="dist/草丘分鏡.js"></script>
+  <script defer src="dist/素材/藍色光束.js"></script>
+  <script defer src="dist/素材/霓虹字符.js"></script>
+  <script defer src="dist/首頁進場.js"></script>
+  <script defer src="dist/收縮提示.js"></script>
+  <script defer src="dist/素材/進場光流.js"></script>
+  <script defer src="dist/動畫庫/GSAP/gsap.min.js"></script>
+  <script defer src="dist/動畫庫/GSAP/ScrollTrigger.min.js"></script>
+  <script defer src="dist/動畫庫/GSAP/ScrollSmoother.min.js"></script>
+  <script defer src="dist/首頁捲動.js"></script>
+  <script defer src="dist/六盒環繞/時間尺.js"></script>
+  <script defer src="dist/六盒環繞/環軌.js"></script>
+  <script defer src="dist/六盒環繞/構圖.js"></script>
+  <script defer src="dist/捲動時間軸.js"></script>
+  <script defer src="dist/鏡頭光學.js"></script>
+  <script defer src="dist/回憶大標.js"></script>
+  <script defer src="dist/草丘.js"></script>
+  <script defer src="dist/精靈像素尾跡.js"></script>
+  <script defer src="dist/精靈繪製.js"></script>
+  <script defer src="dist/精靈開機.js"></script>
+  <script defer src="dist/games.js"></script>
+  <script defer src="dist/套件/Vue/vue.global.prod.js"></script>
+  <script defer src="dist/遊戲目錄.js"></script>
+  <script defer src="dist/六盒環繞/燈光.js"></script>
+  <script defer src="dist/電腦課落塊.js"></script>
+  <script defer src="dist/導航.js"></script>
+  <script defer src="dist/主題.js"></script>
+  <script defer src="dist/六盒環繞/滾動文字.js"></script>
+  <script defer src="dist/六盒環繞/片名.js"></script>
+  <script defer src="dist/六盒環繞/紙封.js"></script>
+  <script defer src="dist/六盒環繞/薄盒.js"></script>
+  <script defer src="dist/遊戲/街機/來源/mines-engine.js"></script>
+  <script defer src="dist/遊戲/正片/片庫.js"></script>
+  <script defer src="dist/遊戲/正片/下樓梯.js"></script>
+  <script defer src="dist/遊戲/正片/黃金礦工.js"></script>
+  <script defer src="dist/遊戲/正片/冰塔跳躍.js"></script>
+  <script defer src="dist/遊戲/正片/踩地雷.js"></script>
+  <script defer src="dist/遊戲/正片/排球.js"></script>
+  <script defer src="dist/遊戲/正片/狂扁小朋友.js"></script>
+  <script defer src="dist/遊戲/正片/放映.js"></script>
+  <script defer src="dist/六盒環繞/選片.js"></script>
+  <script defer src="dist/六盒環繞/開盒.js"></script>
+  <script defer src="dist/六盒環繞/桌面走線.js"></script>
+  <script defer src="dist/六盒環繞/鍵盤光河.js"></script>
+  <script defer src="dist/六盒環繞/充能.js"></script>
+  <script defer src="dist/六盒環繞/穿越.js"></script>
+  <script defer src="dist/六盒環繞/近景.js"></script>
+  <script defer src="dist/六盒環繞/桌面.js"></script>
+  <script defer src="dist/六盒環繞/光影.js"></script>
+  <script defer src="dist/六盒環繞/盒邊.js"></script>
+  <script defer src="dist/六盒環繞/演出.js"></script>
+  <script defer src="dist/頁首過場.js"></script>
+  <!-- 後台只在網址帶 ?studio、?perf、?goto 或 ?marks 時載入。上線時不放「後台」資料夾，這行就沒有作用。 -->
+  <script>if(/[?&](studio|perf|goto|marks)\b/.test(location.search))document.write('<script src="後台/工作室/載入.js"><\/script>')</script>
+</body>
+</html>

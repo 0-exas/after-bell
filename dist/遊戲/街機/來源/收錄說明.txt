@@ -1,0 +1,15 @@
+街機館本機收錄
+
+踩地雷
+使用 1cto/minesweeper 的 MIT 規則引擎，版本 72cf5bc594b9496d5c46ababfd51b4325565cc15。
+上游：https://github.com/1cto/minesweeper/blob/72cf5bc594b9496d5c46ababfd51b4325565cc15/src/engine/game.ts
+原始檔為 game.ts；mines-engine.js 移除型別並包裝成可直接從本機檔案執行的 JavaScript。
+MIT 全文與原著作權聲明見 Minesweeper-LICENSE.txt。繁體中文介面、棋盤繪製與操作整合為本專案製作。
+
+四款玩法致敬
+礦脈作業站（採礦）、霜塔信使（跳塔）、潮線排球（球場對打）、霓虹連招道場（街機連招）
+均為本專案獨立編寫與繪製的短篇遊戲。角色、場景、操作程式與關卡為原創。
+原作名稱與作者在館內史料介紹另行署名。街機館執行檔不含原作 SWF、角色貼圖、Logo 或音效。
+
+本機入口：../index.html?game=gold、tower、mines、volley 或 dad
+以上供舊展場使用。正式首頁的六款改為 dist/遊戲/正片 的立體版，由本專案獨立編寫，只沿用這裡的踩地雷規則引擎。

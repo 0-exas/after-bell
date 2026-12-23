@@ -1,0 +1,65 @@
+/* 全螢幕遊戲的介面。畫面就是遊戲，文字沿用網站的圓體、斜體大字與讀亮方式。
+   遊戲世界是夜色，正午主題也維持同一組顏色。 */
+.reel{--ui-ink:#f3f6ff;--ui-mute:#c4d3ff;--ui-gold:#ffdb8d;position:absolute;inset:0;outline:none;opacity:0;pointer-events:none;color:var(--ui-ink);font-family:var(--ui-font);user-select:none;-webkit-user-select:none;touch-action:none;transition:opacity .35s;padding:0}
+.reel.live{opacity:1;pointer-events:auto}
+/* 遊玩時的玻璃列，位置和頁首的控制列相同。 */
+.reel-tools{position:absolute!important;right:var(--gutter);top:3vh;height:52px!important;border-radius:26px!important;opacity:0;pointer-events:none;transition:opacity .35s}
+.reel.live+.reel-tools{opacity:1;pointer-events:auto}
+.reel[hidden]+.reel-tools{display:none}
+.reel-tools svg{display:block;width:21px;height:18px}.volume-key[aria-pressed="true"] .silent,.volume-key[aria-pressed="false"] .audible{display:none}
+/* 分數像頁首的大標：斜體、像從畫面裡長出來。 */
+.reel output{font-size:12px;position:absolute;left:var(--gutter);top:clamp(12px,2.2vh,26px);display:flex;align-items:baseline;gap:.7em;text-shadow:0 2px 18px #02061c99;transition:transform .7s cubic-bezier(.3,.9,.2,1)}
+.reel output b{color:var(--ui-ink);-webkit-text-fill-color:currentColor;font:400 clamp(44px,6.4vw,104px)/1 Ins,serif;letter-spacing:-.03em;transform-origin:0 80%}
+#disc-room .reel output small{display:inline;font:500 clamp(13px,1.05vw,17px)/1.4 var(--ui-font);letter-spacing:.06em;color:var(--ui-mute)}
+.reel output i{display:flex;gap:4px;align-self:center}
+.reel output u{width:7px;height:7px;border-radius:2px;background:#ffffff38}.reel output u.on{background:var(--ui-gold);box-shadow:0 0 8px #ffb63e}
+#disc-room .reel .say{position:absolute;left:50%;bottom:clamp(26px,6.4vh,64px);translate:-50% 0;width:max-content;max-width:min(88vw,46em);margin:0;text-align:center;color:var(--ui-ink);font:520 clamp(16px,1.5vw,25px)/1.75 var(--ui-font);letter-spacing:.04em;text-wrap:balance;text-shadow:0 0 14px #02061c,0 1px 3px #02061c}
+#disc-room .reel .say span{display:inline;font-size:inherit;white-space:pre-wrap;animation:read .34s both}
+.reel .say kbd{display:inline-block;margin:0 .22em;padding:.02em .55em .1em;border-radius:.34em;font:600 .86em/1.6 var(--ui-font);color:#1d1f2b;background:linear-gradient(#efe8d6,#cfc5ad);box-shadow:0 .2em 0 #857c65,0 .3em .8em #02061c99;text-shadow:none;animation:read .34s both}
+@keyframes read{from{opacity:.14}to{opacity:1}}
+/* 觸控鍵只在手指操作時出現，外形是鍵盤上的鍵帽。 */
+.reel nav{display:none}
+.reel.touch.live nav{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;padding:0 18px}
+#disc-room .reel nav button{flex:1;max-width:150px;min-height:62px;margin:0;padding:0 .4em .3em;border:0;border-radius:12px;color:#1d1f2b;font:650 19px/1 var(--ui-font);background:linear-gradient(#efe8d6,#cbc1a9);box-shadow:inset 0 1px 0 #fff,0 6px 0 #7d745e,0 12px 20px #02061c8c;transition:transform .06s,box-shadow .06s;touch-action:none}
+#disc-room .reel nav button.held{transform:translateY(5px);background:var(--ui-gold);box-shadow:inset 0 1px 0 #fff,0 1px 0 #7d745e,0 0 22px #ffcf6e}
+#disc-room .reel.touch:has(nav button) .say{bottom:calc(112px + env(safe-area-inset-bottom))}
+/* 找到典故：六隻小金蝶，找到一隻亮一隻。 */
+.reel .found{position:absolute;right:var(--gutter);bottom:clamp(24px,5vh,50px);display:flex;align-items:center;gap:18px;animation:read .6s both}
+#disc-room .reel .found span{display:flex;gap:9px}
+.reel .found i,#liner li i.wing{--wing:polygon(50% 42%,88% 4%,100% 34%,64% 54%,84% 92%,52% 66%,48% 66%,16% 92%,36% 54%,0 34%,12% 4%);width:15px;height:13px;clip-path:var(--wing);background:#ffffff40}
+.reel .found i.on{background:var(--ui-gold)}
+.reel .found i.new{animation:land 1.3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes land{from{transform:translate(-34vw,-38vh) scale(4) rotate(-40deg)}70%{transform:translate(0,-8px) scale(1.7)}to{transform:none}}
+.reel .found a{color:var(--ui-ink);font:var(--ui-action);text-decoration:none;text-shadow:0 1px 6px #02061c}
+.reel .found a:is(:hover,:focus-visible){color:var(--ui-gold)}
+.reel.touch .found{bottom:auto;top:74px}
+/* 踩地雷：收集到的鍵帽，和左上角那顆像素。 */
+.reel .slots{position:absolute;left:50%;top:clamp(20px,3.4vh,34px);translate:-50% 0;display:flex;gap:8px}
+#disc-room .reel .slots button{width:46px;min-width:0;min-height:46px;margin:0;padding:0 0 5px;border-radius:9px;border:0;font:680 19px/1 var(--ui-font);color:#ffffff30;background:#0a144866;box-shadow:inset 0 0 0 1px #ffffff2e;transition:background .3s,color .3s,box-shadow .3s}
+#disc-room .reel .slots button.on{color:#1d1f2b;background:linear-gradient(#efe8d6,#cbc1a9);box-shadow:inset 0 1px 0 #fff,0 4px 0 #7d745e,0 8px 16px #02061c99}
+#disc-room .reel .slots button.go{width:auto;padding:0 16px 5px;font-size:15px;color:#3a2600;background:linear-gradient(#ffe7ae,#ffc65c);box-shadow:inset 0 1px 0 #fff,0 4px 0 #9a6a14,0 0 26px #ffb63e;animation:call 1s ease-in-out infinite alternate}
+@keyframes call{to{transform:translateY(3px)}}
+.reel .lamp{position:absolute;left:0;top:0;width:clamp(64px,8.4vw,128px);aspect-ratio:1;transform-origin:0 0;background:#fff;box-shadow:0 0 70px 14px #dcebff;image-rendering:pixelated;transition:background .12s,box-shadow .12s,transform 1.1s cubic-bezier(.5,0,.1,1)}
+.reel .lamp.dot{transform:scale(.016)}
+.reel .lamp.black{background:#000;box-shadow:0 0 0 2px #ff5a3c,0 0 60px 10px #ff3c1c8a}
+.reel .lamp::after{content:"左上角的像素";position:absolute;left:0;top:calc(100% + 10px);white-space:nowrap;font:500 13px/1.4 var(--ui-font);color:var(--ui-mute);text-shadow:0 1px 6px #02061c;transition:opacity .3s}
+.reel .lamp.dot::after{opacity:0}
+.reel:has(.lamp) output{transform:translateX(clamp(84px,10.4vw,160px))}
+/* 穿進螢幕時，網頁的字先讓開。 */
+.diving :is(#disc-title,#liner,#mast,.signature){opacity:0!important;pointer-events:none;transition:opacity .3s}
+.in-game :is(#disc-title,#liner,#mast,.signature,#neon-field,#blue-rays,#light-flow,#meadow){visibility:hidden!important}
+.in-game #score-stage::after{display:none}
+/* 片目裡，找到過典故的片子停著一隻金蝶，取代那顆燈。 */
+#liner li button i.wing{border-radius:0;background:var(--ui-gold);opacity:.75;transform:none}
+#liner li button[aria-current] i.wing{opacity:1}
+.noon #liner li button i.wing{background:#c98a00}
+#disc-room .sleeve .note{color:var(--ui-gold)}
+.noon #disc-room .sleeve .note{color:#8f5b00}
+#disc-room .sleeve .note a{color:inherit;white-space:nowrap}
+@media(max-aspect-ratio:1/1){
+ .reel output{flex-wrap:wrap;gap:.1em .6em;max-width:60vw}
+ .reel .slots{top:78px;gap:6px}
+ #disc-room .reel .slots button{width:38px;min-height:42px}
+ #disc-room .reel .say{font-size:17px;max-width:90vw}
+}
+@media(prefers-reduced-motion:reduce){.reel *{animation:none!important}}

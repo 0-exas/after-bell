@@ -1,0 +1,112 @@
+/* 以 12 欄的欄線對齊，內容保留在同一深度，互動不隨鏡頭偏移。 */
+:root{--mono:Consolas,"Cascadia Mono",monospace;--gutter:clamp(20px,3.35vw,70px)}
+body{background:#071643;scrollbar-width:none}
+/* 靜態細顆粒，與焦距柔化都只影響畫面，不接收點擊。 */
+#score-stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:34;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E")}
+body.preparing #meadow,body:not(.dark-start,.score-editing) #meadow[data-phase="ready"]{filter:blur(.7px)}
+
+html{scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
+#score-stage{z-index:1}
+/* 提前準備開機疊層，避免初次合成時跳過柔光峰值。 */
+#score-stage.is-opening :is(#light-flow,#memory-title){will-change:opacity}
+.glass-dock,#score-next{z-index:3}
+#panel{z-index:5}
+#blue-rays,#neon-field{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+#neon-field{mix-blend-mode:screen}
+#light-flow{position:absolute;pointer-events:none;opacity:0;inset:0;width:100%;height:100%}
+/* 152：蓋滿全畫面，光帶從畫面外繞進字心（手機也不露出端點）。 */
+#light-flow{z-index:27}
+#mast{display:grid;position:absolute;inset:0;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:min-content 1fr min-content;
+  border:0;z-index:2;align-items:start;pointer-events:none;padding:clamp(22px,4.5vh,60px) var(--gutter);color:#fff;
+  font:560 clamp(10px,.8vw,14.5px)/1.65 var(--ui-font);text-shadow:0 1px 5px #112b6fb0;letter-spacing:.08em}
+.signature{position:absolute;z-index:2;top:clamp(22px,4.5vh,60px);left:var(--gutter);display:flex;align-items:center;gap:10px;font:700 clamp(16px,1.25vw,25px)/1 var(--ui-font);letter-spacing:.04em;background:none;border:0;padding:0;color:white;touch-action:manipulation}
+.signature::after{content:"";position:absolute;inset:-12px -6px}
+.signature:focus-visible{outline-offset:6px}
+.signature:active{translate:0 1px}
+.at-catalogue .signature{transform:translateY(min(0px,calc(var(--catalogue-y) - max(82px,8vh))))}
+.signature canvas{width:1.65em;filter:drop-shadow(0 2px 4px #13367555)}
+.index-copy{grid-column:4/7}
+.archive-no{grid-column:10/13;justify-self:end;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:9px;white-space:nowrap}
+/* 直接選片：接在「VOL. 01 — 06 GAMES」下一行，和左邊刊頭的第二行對齊。 */
+#to-discs{grid-column:2;justify-self:start;position:relative;margin:0;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;color:inherit;text-shadow:inherit;pointer-events:auto;cursor:pointer;transition:color .12s}
+#to-discs::after{content:"";position:absolute;inset:-4px -14px -14px}
+#to-discs:is(:hover,:focus-visible){color:var(--ui-gold)}
+#mast i{display:inline-block;flex:none;width:7px;height:7px;background:var(--ui-lamp);box-shadow:0 0 10px #e5ff6e80;border-radius:50%}
+.issue{grid-column:1/4;grid-row:2;align-self:center;margin-bottom:12vh}
+.issue span{display:block;font:500 clamp(15px,1.12vw,22px)/1.6 var(--ui-font);letter-spacing:.1em}
+.issue .issue-year{display:none}
+.issue small{display:block;margin-top:.9em;font:inherit;letter-spacing:.1em}
+#spirit-stage .spirit-actions{gap:16px;justify-content:start;align-items:center;bottom:3vh;left:var(--gutter);right:var(--gutter)}
+#spirit-stage .spirit-actions button{white-space:nowrap;background:transparent!important;box-shadow:none;border:0;padding:10px 0;opacity:.66;font-size:12px!important}
+#spirit-stage #spirit-enter{margin-left:auto;opacity:1}
+#spirit-stage .spirit-actions button:hover{opacity:1}
+.preparing .spirit-actions button:not(#spirit-enter){visibility:hidden}
+#load-panel{position:absolute;left:50%;transform:translateX(-50%);font:12px/1.6 var(--mono);letter-spacing:.06em;pointer-events:none}
+#load-panel{bottom:14%;width:min(430px,78vw);display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px;color:#a7c4ff}
+#load-log>div:first-child{opacity:.48}
+#load-log>div:nth-child(2){opacity:.7}
+#load-pct{display:flex;overflow:hidden;height:1em;font:16px/1 var(--mono);color:white}
+#load-pct span{white-space:pre;height:1em}
+#load-track{grid-column:1/-1;height:1px;background:#abc4ff44}
+#load-track i{display:block;height:100%;background:#abcaff;transform-origin:0;transform:scaleX(0);box-shadow:0 0 6px #609aff}
+#load-panel.done{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  #load-pct span,#load-track i{transition:transform .23s ease}
+  #load-panel.done{transition:opacity .4s .45s}
+  #enter-note{animation:cue .5s 1s backwards}
+  body:not(.preparing) :is(#score-next:not([hidden]),#music-sound:not([hidden]) svg){animation:cue .28s ease-out backwards}
+  .glass-dock{transition:transform .14s ease-out,opacity .25s}
+  @keyframes cue{from{opacity:0;translate:0 5px}}
+}
+@media(max-width:720px){
+  .archive-no{grid-column:7/13}.index-copy{display:none}
+  /* 154 手機：置中直式海報——上緣刊頭、中央機身、下三分之一是大標＋副標，副標接在 After Bell 正下方。 */
+  body #mast .issue{display:block;position:absolute;grid-area:auto;left:var(--gutter);right:var(--gutter);margin:0;text-align:center;
+    top:calc(50% + var(--cover-offset,.2) * 100% + 8.4vw + 10px)}
+  body #mast .issue span{font-size:15px;line-height:1.7;letter-spacing:.16em}
+  body #mast .issue small{margin-top:1.1em;font-size:10px;line-height:1.7;letter-spacing:.18em}
+  body #mast .issue .issue-year{display:block;margin-top:.5em;color:#9fb2ea}
+  #spirit-stage .spirit-actions{gap:11px}
+  #spirit-stage .spirit-actions button{font-size:11px!important}
+}
+@media(max-width:390px){#spirit-stage .spirit-actions{flex-wrap:wrap;row-gap:0}}
+@media(max-height:530px){#load-panel{bottom:21%;font-size:10px}#load-log div:not(:last-child){display:none}}
+
+
+/* 英文大標的橫軸留給機身，操作與刊頭分置上下兩端。 */
+@media(min-aspect-ratio:17/10) and (min-width:721px){
+  .at-cover .glass-dock{top:3vh;right:var(--gutter);bottom:auto;left:auto}
+  .archive-no{grid-column:8/11;justify-self:end;padding-right:18px}
+
+}
+.signature,#mast .index-copy,#mast .archive-no{filter:drop-shadow(0 1px 3px #122d766e)}
+#mast .issue{grid-row:3;align-self:end;margin:0}
+#mast .issue small{letter-spacing:.14em;color:#c9d5ff}
+body #score-next{right:var(--gutter)}
+@media(min-width:721px) and (max-aspect-ratio:1.5){#mast .issue{display:none}}
+#mast .archive-no{font-variant-numeric:tabular-nums}
+/* 154：直幅不再把背景牆限在下方七成（手機上半部會空掉），與寬幅一樣蓋滿全畫面。 */
+/* 瀏覽器畫不出立體場景時的說明。 */
+#notice{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);width:min(24em,calc(100vw - 2*var(--gutter)));margin:0;color:#fff;font:500 16px/1.8 var(--ui-font);text-align:center}
+#score-stage[data-fallback]::after{content:"電腦載入失敗 · 重新整理再試";position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:10px 14px;background:#071643;color:white;z-index:40}
+
+/* 透明按壓區跟隨模型投影。只有鍵盤焦點需要外框。 */
+#wake-pc{position:absolute;transform:translate(-50%,-50%);width:max(44px,var(--hit));aspect-ratio:1;z-index:38;pointer-events:auto;cursor:pointer;border-radius:50%;border:0;background:transparent;padding:0;touch-action:manipulation;clip-path:circle(50%)}
+#wake-pc:focus-visible{box-shadow:inset 0 0 0 2px #fff}
+/* 久未按電源的收縮提示，疊在機身上、按壓區下。 */
+#power-hint{position:absolute;z-index:36;transform:translate(-50%,-50%);pointer-events:none;mix-blend-mode:screen}
+
+
+
+/* 控制列在 main 外面，片頭覆蓋期間必須整組放到 main 後面。 */
+body:has(#spirit-stage:not([hidden])) .glass-dock[inert]{z-index:-1}
+.dark-start .glass-dock{opacity:calc(.85 * var(--arrival,1))}
+.dark-start .glass-dock[inert]{transition:none}
+.dark-start .glass-dock:is(:hover,:focus-within){opacity:1}
+
+
+#music-sound[aria-pressed="true"] .silent,#music-sound[aria-pressed="false"] .audible{display:none}
+
+.at-catalogue .glass-dock{bottom:max(14px,calc(100% - var(--catalogue-y) - 64px))}

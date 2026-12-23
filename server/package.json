@@ -1,0 +1,13 @@
+{
+  "name": "meadow-archive",
+  "private": true,
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@seald-io/nedb": "^4.0.4",
+    "express": "^5.1.0"
+  }
+}

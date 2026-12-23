@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:"Microsoft JhengHei",system-ui,sans-serif;color:#f3eee2;background:#121518;--ink:#11161b;--accent:#f4bd65}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:8px}
+.cabinet{width:min(100%,calc((100svh - 140px) * 1.667),860px);min-width:min(100%,260px)}
+header,footer,nav{display:flex;align-items:center;gap:10px}
+header{margin:0 0 6px;min-height:39px}
+header>div{flex:1}h1,h2,p{margin:0}
+small{display:block;color:#a8b5bd;font:bold 10px/1.1 system-ui;letter-spacing:.1em}
+h1{font-size:clamp(14px,3.2vw,22px);line-height:1.4}
+output{white-space:pre-line;text-align:right;color:#f6d294;font:bold clamp(11px,2.8vw,15px)/1.25 monospace}
+button{appearance:none;font:inherit;color:inherit;border:1px solid #4c555e;background:#2b323a;border-radius:3px;padding:5px 10px;cursor:pointer}
+button:hover{background:#424e59}button:active,.held{transform:translateY(1px);background:#66522e}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header button,footer button{font-weight:600;font-size:12px}
+.stage{aspect-ratio:320/192;position:relative;border:1px solid #54616b;background:#0a1220;overflow:hidden}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0b1019a8;padding:10px}
+#overlay[hidden],#minefield[hidden],canvas[hidden]{display:none}
+.card{border:1px solid #aca189;border-top:3px solid var(--accent);background:#20252bf2;padding:clamp(9px,2vmin,20px);width:min(92%,340px);max-height:100%;min-height:0;display:flex;flex-direction:column;box-shadow:5px 5px 0 #13181dac}
+.card h2{font-size:clamp(17px,3.4vmin,25px);margin:0 0 5px;flex-shrink:0}
+.card p{font-size:clamp(12px,2.3vmin,15px);line-height:1.5;color:#e2dfd5;margin:0 0 10px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.card #start{align-self:flex-start;flex-shrink:0}
+#start{background:#e4bc78;color:#231d15;border-color:#ffdea4;font-size:14px;font-weight:750}#start:hover{background:#ffdc9b}
+footer{min-height:29px;justify-content:space-between;gap:7px}#instructions{color:#c7cdd0;font-size:12px;line-height:1.4}
+#pad{gap:7px;justify-content:center;margin:3px 0}
+#pad button{min-width:45px;min-height:36px;padding:5px 12px;touch-action:none;user-select:none;font-size:14px;font-weight:bold}
+#minefield{--cell:min(10.6%,15.2vh);display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);height:95%;aspect-ratio:1;margin:1% auto;gap:1px;background:#58626d}
+.stage:has(#minefield:not([hidden])){background:repeating-linear-gradient(90deg,#263c46 0 2px,#233842 2px 6px)}
+#minefield button{display:grid;place-items:center;border-radius:0;line-height:1;padding:0;min-width:0;min-height:0;touch-action:manipulation;color:#19202a;font:900 clamp(10px,2.1vmin,22px)/1 monospace;border:0}
+#minefield button.covered{background:#c2c3b8;border-style:solid;border-width:2px;border-color:#f1edda #858881 #777c7c #e5e3d5}
+#minefield button.revealed{background:#929f9d}#minefield button.flagged{color:#a71b12}#minefield button.exploded{background:#e87856}
+#minefield button:focus-visible{outline-offset:-3px;z-index:1;outline:2px solid #243b92}
+@media(max-height:420px){body{padding:3px}.cabinet{width:min(100%,calc((100svh - 99px) * 1.667),860px)}header{min-height:28px;margin:0}header small{display:none}footer{min-height:24px}#pad button{min-height:27px}.card p{margin-bottom:5px}}
