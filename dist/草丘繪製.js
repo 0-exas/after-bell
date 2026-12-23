@@ -275,10 +275,10 @@ function createLandscape(canvas,background=false){
   const probePixels=new Uint8Array(128*64*4);let probeKey='',probeRevision=0;
   const shadePixels=new Uint8Array(256*256*4);
   let shadeRevision=0,shadeAsked=false;
-  // 準備期間讀回顏色不等顯示卡，資料到了再用。開始瀏覽後照舊當場讀。
+  // 準備期間讀回顏色不等顯示卡，資料到了再用。開始瀏覽後照舊當場讀，手機一律不等，免得每半秒頓一下。
   let inbox=[];
   function readBack(width,height,out,arrived){
-    if(!(window.Home?.progress<1)){
+    if(!(window.Home?.progress<1)&&!window.Quality?.light){
       inbox=inbox.filter(job=>job.out!==out);
       gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,out);arrived();return;
     }
@@ -335,7 +335,7 @@ function createLandscape(canvas,background=false){
     const w0=canvas.clientWidth,h0=canvas.clientHeight;
     if(!w0 || !h0)return;
     if(inbox.length)collect();
-    const scale=Math.min(2,devicePixelRatio,2560/w0,1600/h0);
+    const scale=Math.min(window.Quality?.density??2,devicePixelRatio,2560/w0,1600/h0);
     // CRT 使用原場景另一台攝影機，先畫到畫布左下角，再由外部暗場覆蓋。
     const w=state.crt?.width??Math.max(1,Math.round(w0*scale)),h=state.crt?.height??Math.max(1,Math.round(h0*scale));
     if(!state.crt&&(canvas.width!==w || canvas.height!==h)){canvas.width=w;canvas.height=h;}

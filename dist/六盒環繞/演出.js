@@ -27,6 +27,8 @@
   // 草丘前景只遮頁首。離開地景後，窄版的前排盒與下垂線材可能落到舊地平線下。
   const terrain=scene.children.find(o=>o.renderOrder===-100&&o.material?.colorWrite===false);
   const direct=scene.children.find(o=>o.isDirectionalLight);
+  const plates=mergeKeys(ctx);
+  let shade=false;
   const frame=new T.Matrix4(),origin=V(),front=Q();
   let t=0,page=0,nowMs=0,overKeys=false;
   const manual=()=>window.MeadowActor?.free.active||document.body.classList.contains('part-editing');
@@ -68,6 +70,9 @@
   function stage(now){
     picker.theatre.before();
     nowMs=now;page=flightBeat(MeadowScore.entryMode?0:MeadowScore.time);t=flightProgress(page); // 片頭、待機、開機分頁的時間尺不是捲動進度
+    // 開機掃光退去和充能的光不能映進透光塑膠，電腦上這兩段用完整重畫，手機一律走省力的做法。
+    const waking=Home.release>0&&Home.release*Home.config().wakeTime<.54;
+    renderer.fullTransmission=!window.Quality?.light&&(waking||t>49&&t<66);
     const E=(a,b)=>ease(a,b,t);
     desk(t,page);
     const close=t>7.6&&t<40;
@@ -87,6 +92,9 @@
   scene.onBeforeRender=function(r,s,cam,...args){
    before.call(this,r,s,cam,...args);
    if(cam!==camera)return;
+   plates?.sync();
+   // 手機的影子每兩格更新一次。遊戲用同一個繪製器，畫完在 after 還原。
+   if(window.Quality?.light)renderer.shadowMap.autoUpdate=shade=!shade;
    studio.light(LightInk.value?1:ease(STUDIO.enter[0],STUDIO.enter[1],t));
    const E=(a,b)=>ease(a,b,t);
    if(t>=9)for(const o of scene.children)if(o.isInstancedMesh&&wings.includes(o.geometry)&&o.material.uniforms?.energy)o.visible=false;
@@ -152,7 +160,7 @@
    daylight.update({page,frame,phase,now:nowMs,desk:E(39.8,46),glow:.35*E(44,48)+.65*E(61,65),choose,look:studio.look()});
    edge.update({phase,now:nowMs,choose:picker.busy||watch?0:ease(86.6,FLIGHT_BEAT[2],page)*choose});
   };
-  return {before:stage,after(...a){studio.restore();near.after?.(...a);picker.theatre.after()}};
+  return {before:stage,after(...a){renderer.shadowMap.autoUpdate=true;studio.restore();near.after?.(...a);picker.theatre.after()}};
  }
  document.fonts.load('100px Ins');
  document.fonts.load('420 18px CircleTC');
