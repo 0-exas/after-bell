@@ -330,7 +330,7 @@ function createLandscape(canvas,background=false){
       pitch:pitch*(1-settle)+settings.tilt*rad*settle-.38*Math.sin(Math.PI*Math.min(1,t/.65))**2,
       roll:.11*Math.sin(2*Math.PI*t)*bank};
   }
-  let prevEye=null,prevTour=-1;
+  let prevEye=null,prevTour=-1,still='';
   function draw(settings,state,dt){
     const w0=canvas.clientWidth,h0=canvas.clientHeight;
     if(!w0 || !h0)return;
@@ -397,7 +397,7 @@ function createLandscape(canvas,background=false){
     }
     function instanced(mesh){gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,mesh.count);}
     gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
-    const sunlight=[...sun,state.cloudBody,Math.floor(weatherTime*2)].join('/');
+    const sunlight=[...sun,state.cloudBody,Math.floor(weatherTime*(window.Quality?.light?.4:2))].join('/');
     if(state.cloudBody>0 && (sunlight!==lastSun||(!shadeAsked&&window.MeadowActor))){
       lastSun=sunlight;target(shade,256,256);use(light,empty);gl.drawArrays(gl.TRIANGLES,0,3);
       if(window.MeadowActor){shadeAsked=true;readBack(256,256,shadePixels,()=>shadeRevision++);}
@@ -414,6 +414,10 @@ function createLandscape(canvas,background=false){
       }
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+    // 手機：底層只剩不動的夜色漸層時，沿用上一格，不再每格重畫。
+    const calm=window.Quality?.light&&!state.crt&&!state.prewarm&&state.archive>=1?[w,h,Home.config().mist,state.nightWave||0].join('/'):'';
+    const same=calm&&calm===still&&!window.Quality.again;
+    if(!state.crt){still=calm;if(window.Quality?.light)Object.assign(Quality,{fresh:!same,again:false});}else still='';
     if(state.prewarm||!(state.archive>=1)){
     const skyScale=Math.min(1,1440/w);
     const tw=Math.max(1,Math.round(w*skyScale)),th=Math.max(1,Math.round(h*skyScale));
@@ -502,7 +506,7 @@ function createLandscape(canvas,background=false){
       dest.drawImage(canvas,0,canvas.height-h,w,h,0,0,dest.canvas.width,dest.canvas.height);
       return;
     }
-    if(state.archive>0){
+    if(state.archive>0&&!same){
       gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(archivePass.id);gl.bindVertexArray(empty);
       gl.uniform1f(archivePass.u.aspect,w/h);gl.uniform1f(archivePass.u.archive,state.archive);

@@ -9,6 +9,11 @@ body.preparing #meadow,body:not(.dark-start,.score-editing) #meadow[data-phase="
 html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none}
 #score-stage{z-index:1}
+/* 手機：舞台固定用最大高度，網址列收合時不重新配置。底層的柔化看不出差別，拿掉省一次全螢幕模糊。 */
+.light :is(#meadow,#score-stage,#ending,#spirit-film){height:var(--tall,100%);bottom:auto}
+.light #liner{position:fixed}
+.light #meadow#meadow#meadow{filter:none}
+.light:not(.noon) #neon-field{mix-blend-mode:normal}
 /* 提前準備開機疊層，避免初次合成時跳過柔光峰值。 */
 #score-stage.is-opening :is(#light-flow,#memory-title){will-change:opacity}
 .glass-dock,#score-next{z-index:3}

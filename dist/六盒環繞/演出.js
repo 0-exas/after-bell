@@ -27,8 +27,23 @@
   // 草丘前景只遮頁首。離開地景後，窄版的前排盒與下垂線材可能落到舊地平線下。
   const terrain=scene.children.find(o=>o.renderOrder===-100&&o.material?.colorWrite===false);
   const direct=scene.children.find(o=>o.isDirectionalLight);
-  const plates=mergeKeys(ctx);
+  const plates=mergeKeys(ctx),light=!!window.Quality?.light;
   let shade=false;
+  if(light){
+    // 看不見的草丘只用來擋住沉到地平線下的線材。手機每三格取一點，形狀夠用。
+    const grid=window.MeadowWorld,g=terrain?.geometry;
+    if(g?.index&&grid&&g.attributes.position.count===grid.nx*grid.nz){
+      const pick=[],span=(n,i)=>Math.min(n-1,i+3);
+      for(let j=0;j<grid.nz-1;j+=3)for(let k=0;k<grid.nx-1;k+=3){
+        const a=j*grid.nx+k,b=span(grid.nz,j)*grid.nx+k,c=j*grid.nx+span(grid.nx,k),d=span(grid.nz,j)*grid.nx+span(grid.nx,k);
+        pick.push(a,c,b,c,d,b);
+      }
+      terrain.material.side=T.DoubleSide;g.setIndex(pick);
+    }
+    // 螢幕有沒有被畫到，草丘.js 據此決定要不要更新裡面的畫面。
+    const seen=screen.onBeforeRender;
+    screen.onBeforeRender=function(...a){Home.screenSeen=nowMs;return seen?.apply(this,a)};
+  }
   const frame=new T.Matrix4(),origin=V(),front=Q();
   let t=0,page=0,nowMs=0,overKeys=false;
   const manual=()=>window.MeadowActor?.free.active||document.body.classList.contains('part-editing');
@@ -72,7 +87,7 @@
     nowMs=now;page=flightBeat(MeadowScore.entryMode?0:MeadowScore.time);t=flightProgress(page); // 片頭、待機、開機分頁的時間尺不是捲動進度
     // 開機掃光退去和充能的光不能映進透光塑膠，電腦上這兩段用完整重畫，手機一律走省力的做法。
     const waking=Home.release>0&&Home.release*Home.config().wakeTime<.54;
-    renderer.fullTransmission=!window.Quality?.light&&(waking||t>49&&t<66);
+    renderer.fullTransmission=!light&&(waking||t>49&&t<66);
     const E=(a,b)=>ease(a,b,t);
     desk(t,page);
     const close=t>7.6&&t<40;
@@ -94,7 +109,7 @@
    if(cam!==camera)return;
    plates?.sync();
    // 手機的影子每兩格更新一次。遊戲用同一個繪製器，畫完在 after 還原。
-   if(window.Quality?.light)renderer.shadowMap.autoUpdate=shade=!shade;
+   if(light){renderer.shadowMap.autoUpdate=shade=!shade;renderer.reuseOpaque=shade}
    studio.light(LightInk.value?1:ease(STUDIO.enter[0],STUDIO.enter[1],t));
    const E=(a,b)=>ease(a,b,t);
    if(t>=9)for(const o of scene.children)if(o.isInstancedMesh&&wings.includes(o.geometry)&&o.material.uniforms?.energy)o.visible=false;
@@ -160,7 +175,7 @@
    daylight.update({page,frame,phase,now:nowMs,desk:E(39.8,46),glow:.35*E(44,48)+.65*E(61,65),choose,look:studio.look()});
    edge.update({phase,now:nowMs,choose:picker.busy||watch?0:ease(86.6,FLIGHT_BEAT[2],page)*choose});
   };
-  return {before:stage,after(...a){renderer.shadowMap.autoUpdate=true;studio.restore();near.after?.(...a);picker.theatre.after()}};
+  return {before:stage,after(...a){renderer.shadowMap.autoUpdate=true;renderer.reuseOpaque=false;studio.restore();near.after?.(...a);picker.theatre.after()}};
  }
  document.fonts.load('100px Ins');
  document.fonts.load('420 18px CircleTC');

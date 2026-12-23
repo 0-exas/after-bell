@@ -173,8 +173,11 @@ addEventListener('scroll',()=>{
   if(scrollLock!==null&&Math.abs(scrollY-length()*scrollLock/100)>.8)scrollLock=null;
   notify();
 },{passive:true});
+let sized=innerWidth+'/'+innerHeight;
 addEventListener('resize',()=>{
-  if(!active)return;
+  // 手機網址列收合時尺寸不變（畫質.js），不重排也不拉動捲動位置，滑動的慣性才不會斷。
+  const key=innerWidth+'/'+innerHeight,same=key===sized;sized=key;
+  if(!active||window.Quality?.light&&same)return;
   if(!editing){
     HomeScroll.layout();
     // 目錄收起時選片就是頁底。視窗變高仍要留在同一盒，不能退回充能段。

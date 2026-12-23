@@ -178,16 +178,25 @@ function tick(now){
   const showingCRT=release>0&&(score.entryMode||score.time<100);
   if(!hills && (showingCRT||primeCRT) && window.MeadowActor){
     const eye=window.MeadowActor.windowView;
-    if(now-lastWindow>=40 || motion.matches || score.entryMode){
+    // 手機播預先畫好的草丘，每秒 8 格，看不到螢幕時不更新。捲到結尾前交還即時的草丘，淡接過去。
+    const film=Quality.light&&window.Quality.film,near=film?clamp((score.time-97)/1.5):1;
+    const unseen=Quality.light&&lastWindow>0&&now-(Home.screenSeen||now)>400;
+    if(unseen);
+    else if(now-lastWindow>=(Quality.light?120:40) || motion.matches || score.entryMode){
       const width=4*Math.max(1,Math.floor(Math.min(Home.windowCanvas.width/4,canvas.width/4,canvas.height/3)));
       const crt={context:Home.windowCanvas.getContext('2d'),width,height:width*3/4};
       const x=eye.x,z=eye.y;
-      render({...settings,cameraX:settings.cameraX+3.3*x,cameraZ:settings.cameraZ+z*2,
+      if(near<1){
+        const i=Math.floor(now/125)%64,g=crt.context;
+        g.drawImage(film,i%8*400+16+15*x,(i>>3)*300+12-11*z,368,276,0,0,384,288);
+        g.globalAlpha=near;
+      }
+      if(near>0)render({...settings,cameraX:settings.cameraX+3.3*x,cameraZ:settings.cameraZ+z*2,
         cameraHeight:settings.cameraHeight+.5+.58*z,pan:settings.pan-9-4*x,tilt:settings.tilt-9-z*2},
         {crt,archive:0,opening:false,cloudIn:1,cloudBody:1,rainIn:1,lawnIn:1,grassFeather:.15,
         flightFraction:0,entryClouds:0,codeTime:time+age,age,drift:drift+settings.cloudOffset,shortWave:true},
         Math.min(.12,(now-lastWindow)/1000));
-      Home.windowRevision=now;lastWindow=now;
+      crt.context.globalAlpha=1;Home.windowRevision=now;lastWindow=now;
     }
   }
   render(viewSettings,{prewarm:warm&&showHills,opening:arriving,nightWave:hills?0:dawn,legacy,archive:archive*archive*(3-2*archive),workCamera:window.MeadowActor?.workView(score.view,score.pose),fitPortrait:warm||short?1:reveal,coverFit:cover.fit,coverWeight:framing,cameraRoll:settled||portal?shot.rz*Math.PI/180:0,lookX,lookY,flightFraction,networkBuild,entryClouds:Number(entryClouds),cloudIn,cloudBody,rainIn,lawnIn:arriving?dawn:lawnIn,grassFeather:arriving ? .15:.58/(settings.growth*times.grassEnd),

@@ -1,6 +1,13 @@
 // 鍵帽與印字原本一顆畫一次，一格要兩百多次，手機最吃力。這裡把同材質的鍵併成一個大零件一次畫完。
 // 每顆鍵的下壓高度和發光照樣讀原本的鍵，畫面不變。原本的零件只是不畫，仍負責點擊判定。
 function mergeKeys({T,scene,keys}){
+ const light=!!window.Quality?.light;
+ // 手機：併掉的零件不再逐格更新位置，點擊判定要用到的那一刻才算。
+ function rest(o){
+  const cast=o.raycast;
+  o.updateMatrixWorld=o.updateWorldMatrix=()=>{};
+  o.raycast=function(...a){this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix);cast.apply(this,a)};
+ }
  const all=[...keys].filter(([name,k])=>name.startsWith('Key_')&&k.node.parent).map(([,k])=>k);
  if(!all.length)return;
  const board=all[0].node.parent,caps=all.filter(k=>k.node.parent===board);
@@ -50,7 +57,7 @@ function mergeKeys({T,scene,keys}){
   const mesh=new T.Mesh(out,first.material);
   mesh.name='合批'+(own?'鍵帽':'印字');mesh.renderOrder=first.renderOrder;mesh.receiveShadow=first.receiveShadow;mesh.castShadow=false;mesh.layers.mask=first.layers.mask;
   board.add(mesh);batches.push(mesh);
-  for(const {o} of items){o.visible=false;o.updateMatrix();o.matrixAutoUpdate=false}
+  for(const {o} of items){o.visible=false;o.updateMatrix();o.matrixAutoUpdate=false;if(light)rest(o)}
  }
  // 待機線框也是一顆鍵兩條。點醒前鍵帽不動，點醒後鍵盤線框是熄掉的，直接按原位併好。
  const wires=new Map(),owner=new Map();
@@ -66,7 +73,7 @@ function mergeKeys({T,scene,keys}){
   const mesh=new T.LineSegments(out,first.material);
   mesh.name='合批線框';mesh.matrixAutoUpdate=false;mesh.matrix=board.matrixWorld;mesh.renderOrder=first.renderOrder;mesh.onBeforeRender=first.onBeforeRender;
   first.parent.add(mesh);
-  for(const o of lines)o.visible=false;
+  for(const o of lines){o.visible=false;if(light)o.updateMatrixWorld=o.updateWorldMatrix=()=>{}}
  }
  function read(m,own,base){
   const prev=m.onBeforeCompile,cache=m.customProgramCacheKey();
@@ -82,11 +89,11 @@ function mergeKeys({T,scene,keys}){
   };
   m.needsUpdate=true;
  }
- const rest=caps.map(k=>k.node.position.y);
+ const level=caps.map(k=>k.node.position.y);
  return {batches,sync(){
   for(let i=0;i<caps.length;i++){
    const k=caps[i];
-   state[2*i+2]=k.node.position.y-rest[i];
+   state[2*i+2]=k.node.position.y-level[i];
    // 發光寫在鍵帽材質上，讀實際用到的那個值。
    state[2*i+3]=k.cap?k.cap.emissiveIntensity/2.9:0;
   }

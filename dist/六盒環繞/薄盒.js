@@ -123,6 +123,8 @@ const root=new T.Group(); scene.add(root);
     s.quadraticCurveTo(-x, -y, -x + r, -y);
     return s;
   }
+  // 手機上光碟盒很小，圓角與圓環少切幾段。
+  const lite = !!window.Quality?.light;
   function bevel(w, h, d, r = 0.45, b = 0.16, wall = 0) {
     const k = [w, h, d, r, b, wall].join(",");
     if (!cache.has(k)) {
@@ -140,8 +142,8 @@ const root=new T.Group(); scene.add(root);
         bevelEnabled: true,
         bevelThickness: b,
         bevelSize: b,
-        bevelSegments: 3,
-        curveSegments: 4,
+        bevelSegments: lite ? 1 : 3,
+        curveSegments: lite ? 2 : 4,
       });
       geo.center();
       cache.set(k, geo);
@@ -150,7 +152,7 @@ const root=new T.Group(); scene.add(root);
   }
   const box = (g, m, x, y, z, ...a) => make(g, bevel(...a), m, x, y, z);
   const ring = (g, m, ri, ro, z, x = 7) =>
-    make(g, new T.RingGeometry(ri, ro, 152), m, x, 0, z);
+    make(g, new T.RingGeometry(ri, ro, lite ? 76 : 152), m, x, 0, z);
   const coverLoader = new T.TextureLoader();
   function cdCase(i, print = true) {
     const tray = new T.Group(),
@@ -186,7 +188,7 @@ const root=new T.Group(); scene.add(root);
       box(tray, glass, 7, s * 60.7, -0.6, 119, 1, 4, 0.42, 0.18);
       const axle = make(
         tray,
-        new T.CylinderGeometry(1.62, 1.62, 5, 24),
+        new T.CylinderGeometry(1.62, 1.62, 5, lite ? 12 : 24),
         polished,
         -55,
         s * 59,
@@ -204,7 +206,7 @@ const root=new T.Group(); scene.add(root);
       for (let x of [-38, 38]) {
         const clip = make(
           tray,
-          new T.TorusGeometry(13, 1.1, 9, 40, Math.PI * 0.81),
+          new T.TorusGeometry(13, 1.1, lite ? 5 : 9, lite ? 20 : 40, Math.PI * 0.81),
           glass,
           x + 7,
           y,
@@ -212,7 +214,7 @@ const root=new T.Group(); scene.add(root);
         );
         clip.rotation.z = Math.atan2(y, x) - 1.26;
       }
-    make(tray, new T.TorusGeometry(60, 0.83, 10, 152), lip, 7, 0, -1.2);
+    make(tray, new T.TorusGeometry(60, 0.83, lite ? 5 : 10, lite ? 76 : 152), lip, 7, 0, -1.2);
     const disc = new T.Group();
     tray.add(disc);
     disc.position.x=7;
@@ -301,7 +303,7 @@ const root=new T.Group(); scene.add(root);
           for (const x of [-33, 48]) {
             const arc = make(
               lid,
-              new T.TorusGeometry(5.1, 0.52, 8, 32, Math.PI),
+              new T.TorusGeometry(5.1, 0.52, lite ? 5 : 8, lite ? 14 : 32, Math.PI),
               crystal,
               x,
               58.68 * s,
@@ -333,7 +335,7 @@ const root=new T.Group(); scene.add(root);
           [14.65, 0.08],
           [59.76, -0.14],
         ])
-          make(tray, new T.TorusGeometry(r, 0.145, 8, 124), rim, 7, 0, z);
+          make(tray, new T.TorusGeometry(r, 0.145, lite ? 4 : 8, lite ? 62 : 124), rim, 7, 0, z);
         return tray;
       }
 // 同一組裡材質相同的零件先併成一塊，六盒共用。一盒約 150 個零件各畫一次，併完只剩二十來次，形狀與材質不變。

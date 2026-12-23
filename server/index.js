@@ -22,7 +22,7 @@ async function createApp(dataDir = path.join(__dirname, 'data')) {
   // 只對外提供觀眾版需要的檔案。「後台」、原始模型、工作文件和資料庫都留在伺服器。
   app.use('/dist', express.static(path.join(root, 'dist'), { index: false }));
   for (const file of [
-    'index.html', '設計素材/Presario 電腦角色/角色播放器.js'
+    'index.html', '設計素材/Presario 電腦角色/角色播放器.js', '設計素材/Presario 電腦角色/角色播放器-手機.js'
   ]) {
     const route = '/' + file.split('/').map(encodeURIComponent).join('/');
     app.get(file === 'index.html' ? ['/', route] : route, (req, res) => res.sendFile(file, { root }));

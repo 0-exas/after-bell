@@ -117,6 +117,17 @@
     return { box, draw };
   }
   const first = section('lesson-copy', LESSON), next = section('tower-copy', TOWER);
+  // 第一次顯示時才載入字型、量每個字，捲到這裡會頓一下。趁載入畫面先看不見地排過一次。
+  function rehearse() {
+    for (const { box } of [first, next]) {
+      if (!box.hidden) continue;
+      const parts = [box, ...box.querySelectorAll('.story-scene')].filter(el => el.hidden);
+      box.style.visibility = 'hidden'; for (const el of parts) el.hidden = false;
+      void box.offsetHeight;
+      for (const el of parts) el.hidden = true; box.style.visibility = '';
+    }
+  }
+  requestAnimationFrame(() => { rehearse(); document.fonts?.ready.then(rehearse); });
   const mark = (label, fallback) => score.document?.marks?.find(m => m.label === label)?.t ?? fallback;
   // 這段讀完之後，文字跟著頁面往上捲走。
   function show({ box, draw }, percent, arrive, leave, reveal, amount) {

@@ -273,7 +273,7 @@ function createCharge({T,scene,parts,rigs,keys},ease){
        const bend=ease(15,21,t);
        if(!bend)return;
        swap.keep();
-       from.getWorldPosition(F);to.getWorldPosition(B);
+       cordEnd(from,F);cordEnd(to,B);
        back.set(0,0,-1).transformDirection(tower.matrixWorld);
        const u=(t-(j?54.22:45.67))/(j?4.33:5.22),headAt=u*1.03;
        const load=core?ease(-.02,.05,u)*(1-ease(.96,1.03,u)):0;
@@ -309,6 +309,8 @@ function createCharge({T,scene,parts,rigs,keys},ease){
  return {
    head:headLight,
    before(t){
+     // 六條線都換成桌面走線之後，播放器不必再算垂線（自適應電線.js，只有手機看這個）。
+     Home.deskCords=t>=21.5;
      if(seed.parent&&t>0)board.remove(seed);
      at.value=t;
      if(!LessonBlocks.grid.visible)spill.intensity=0;

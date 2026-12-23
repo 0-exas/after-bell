@@ -98,7 +98,7 @@ function backdrop(now,scroll,visible,view){
   if(beam>0)paintRays?.(now,1);
   // 停駐時與草丘分幀繪製，運鏡時優先更新透視。
   if(visible>0 && (reduced.matches || MeadowScore.entryMode || flash.sweep!==lastSweep || flash.click>=0 ||
-    (scroll!==lastScroll && (MeadowScore.editing||now-lastField>=20)) || now-lastField>=36 && (Home.windowRevision!==now || now-lastField>68))){
+    (scroll!==lastScroll && (MeadowScore.editing||now-lastField>=(Quality.wallGap-2))) || now-lastField>=Quality.wallRest && (Home.windowRevision!==now || now-lastField>68))){
     paintGlyphs?.(now,1,wallCamera(view,scroll),flash,calm);
     lastSweep=flash.sweep;
     lastScroll=scroll;
@@ -162,7 +162,8 @@ function primeUI(){
 async function prepare(){
   await paint();
   const script=document.createElement('script');
-  script.src='設計素材/Presario 電腦角色/角色播放器.js';
+  // 手機載入減過面的模型，外形相同，檔案不到一半。
+  script.src='設計素材/Presario 電腦角色/'+(Quality.light?'角色播放器-手機.js':'角色播放器.js');
   script.onerror=()=>dispatchEvent(new Event('actorerror'));
   script.onload=()=>{if(tasks.has('source'))script.onerror();};
   document.body.append(script);

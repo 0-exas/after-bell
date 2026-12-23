@@ -830,7 +830,7 @@ function create(canvas){
       const s = settings;
       const width = Math.max(1, container.clientWidth);
       const height = Math.max(1, container.clientHeight);
-      const base = Math.min(devicePixelRatio, 1.25, Math.sqrt(900000/(width*height)));
+      const base = Math.min(devicePixelRatio, window.Quality?.wall ?? 1.25, Math.sqrt(900000/(width*height)));
       const longest = Math.max(width, height) * base;
       const ratio = longest > MAX_RENDER_DIM ? (base * MAX_RENDER_DIM) / longest : base;
       const pixelWidth = Math.max(1, Math.round(width * ratio));
@@ -840,6 +840,7 @@ function create(canvas){
         canvas.height = pixelHeight;
       }
       state.width = width;
+      state.wall = window.Quality?.wall;
       state.height = height;
       state.top = canvas.offsetTop;
       state.ratio = pixelHeight / height;
@@ -865,7 +866,7 @@ function create(canvas){
     // calm 0～1（154）：捲進讀字段落時放慢字符流動與換字、壓低閃爍，不搶文字。
     const frame = (now, progress, camera, flash, calm = 0) => {
       if (!ready()) return;
-      if (state.width !== canvas.clientWidth || state.height !== canvas.clientHeight || !state.targets) resize();
+      if (state.width !== canvas.clientWidth || state.height !== canvas.clientHeight || state.wall !== window.Quality?.wall || !state.targets) resize();
       state.intro = progress * INTRO_SECONDS;
       const s = settings;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;

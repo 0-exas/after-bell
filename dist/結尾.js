@@ -36,9 +36,11 @@ const FIT = { scale: .988, up: 0 };
 
 const tail = document.createElement('div'); tail.id = 'ending-distance';
 document.getElementById('story-distance').after(tail);
-const size = () => { tail.style.height = Math.round(PLAN.screens * innerHeight) + 'px'; window.ScrollTrigger?.refresh(); };
+let sized = '';
+// 手機網址列收合不算換尺寸，innerHeight 由 畫質.js 固定。
+const size = () => { const key = innerWidth + '/' + innerHeight; if (key === sized) return; sized = key; tail.style.height = Math.round(PLAN.screens * innerHeight) + 'px'; window.ScrollTrigger?.refresh(); };
 size(); addEventListener('resize', size);
-const top = () => window.ScrollSmoother?.get()?.scrollTop() ?? scrollY;
+const top = () => window.HomeScroll?.top?.() ?? scrollY;
 function read() {
   if (!window.HomeScroll || document.getElementById('story-wrapper').hidden) { e = 0; return; }
   e = 100 * clamp((top() - HomeScroll.length()) / (PLAN.screens * innerHeight));

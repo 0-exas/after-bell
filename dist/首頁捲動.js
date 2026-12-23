@@ -9,7 +9,22 @@
   if (gsap && ScrollTrigger && ScrollSmoother) gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
   let trigger, smoother, depth, screens = 0;
   const length = () => Math.max(1, Math.round(screens * innerHeight));
-  const update = () => dispatchEvent(new Event('scorechange'));
+  const update = () => { if (glide()) chase(); dispatchEvent(new Event('scorechange')); };
+  // 手機的捲動位置常常一跳一跳地進來。畫面不直接跳過去，用 dist/畫質.js 的 glide 秒數平順追上。
+  const glide = () => reduced.matches || smoother ? 0 : window.Quality?.glide || 0;
+  let at = null, last = 0, running = false;
+  function chase() {
+    if (at === null || running) return;
+    running = true; last = performance.now();
+    requestAnimationFrame(function step(now) {
+      const goal = scrollY;
+      if (at === null || !screens) { running = false; return; }
+      at += (goal - at) * (1 - Math.exp(-Math.max(1, Math.min(60, now - last)) / 1000 / (glide() || .001))); last = now;
+      if (Math.abs(goal - at) < .25) { at = goal; running = false; } else requestAnimationFrame(step);
+      dispatchEvent(new Event('scorechange'));
+    });
+  }
+  const top = () => smoother ? smoother.scrollTop() : glide() ? at ??= scrollY : scrollY;
 
   function layout() {
     distance.style.height = length() + 'px';
@@ -36,7 +51,7 @@
         .to('#hill-actor', { yPercent: 0, duration: .45 }, .55);
     }
     trigger = ScrollTrigger.create({
-      id: 'meadow', start: 0, end: length, animation: depth, scrub: true,
+      id: 'meadow', start: 0, end: length, animation: depth, scrub: glide() ? glide() * 2 : true,
       onUpdate: update
     });
     ScrollTrigger.refresh();
@@ -45,7 +60,7 @@
     trigger?.kill();
     depth?.revert();
     smoother?.kill();
-    trigger = smoother = depth = null;
+    trigger = smoother = depth = at = null;
     wrapper.hidden = true;
     screens = 0;
   }
@@ -60,13 +75,16 @@
   }
   for (const query of [reduced, touch]) query.addEventListener('change', changeMode);
   function backToTop() {
+    at = null;
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.getElementById('hill-actor').focus({ preventScroll: true });
   }
   window.HomeScroll = {
     start, stop, layout, length, backToTop,
-    progress: () => trigger ? trigger.progress : Math.min(1, scrollY / length()),
+    top,
+    progress: () => glide() ? Math.max(0, Math.min(1, top() / length())) : trigger ? trigger.progress : Math.min(1, scrollY / length()),
     jump(y) {
+      at = null;
       if (smoother) smoother.scrollTop(y);
       else window.scrollTo({ top: y, behavior: 'instant' });
     },

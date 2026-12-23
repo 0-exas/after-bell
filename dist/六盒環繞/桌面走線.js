@@ -165,6 +165,9 @@ function cordSwap(geometry){
  };
 }
 
+// 接頭的位置。畫面開始繪製時位置都已更新，手機直接讀，不必從頭往上重算一遍。
+const cordEnd=(node,out)=>window.Quality?.light?out.setFromMatrixPosition(node.matrixWorld):node.getWorldPosition(out);
+
 // 喇叭的三條細線在這裡直接畫。落桌以前仍是播放器的垂線。
 function createSlack(scene,ease){
  const {T,parts}=DeskPose,F=new T.Vector3(),B=new T.Vector3();
@@ -175,7 +178,7 @@ function createSlack(scene,ease){
      send(t){
        const k=ease(9,17,t);if(!k)return;
        swap.keep();
-       parts(c.from[1]).getWorldPosition(F);parts(c.to[1]).getWorldPosition(B);
+       cordEnd(parts(c.from[1]),F);cordEnd(parts(c.to[1]),B);
        if(k<1){shape.spoil();swap.forget()}
        const changed=shape.lay(DeskCords.route(name,F,B));
        if(changed){
