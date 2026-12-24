@@ -31,33 +31,33 @@
       <canvas id="blue-rays" aria-hidden="true"></canvas>
       <canvas id="neon-field" aria-hidden="true"></canvas>
       <canvas id="light-flow" aria-hidden="true"></canvas>
-      <button id="wake-pc" type="button" aria-label="按下主機電源鍵開機" hidden></button>
+      <button id="wake-pc" type="button" aria-label="按下主機電源鍵，開機" hidden></button>
       <canvas id="hill-actor" aria-label="Presario 電腦，開機後可用鍵盤操作" tabindex="0"></canvas>
     </div>
     <button type="button" class="signature" id="home-top" hidden aria-label="遊戲天堂，回到頁首"><canvas id="mast-mark" width="256" height="192" aria-hidden="true"></canvas>遊戲天堂</button>
     <header id="mast" hidden>
       <div class="index-copy">GAME PARADISE<br>TAIWAN &nbsp; / &nbsp; 2005 — 2012</div>
-      <div class="archive-no"><i></i> VOL. 01 &nbsp;—&nbsp; 06 GAMES<button type="button" id="to-discs">直接選片 ↓</button></div>
+      <div class="archive-no"><i></i> VOL. 01 &nbsp;—&nbsp; 06 GAMES<button type="button" id="to-discs">先去選片 ↓</button></div>
       <div class="issue"><span>下課鐘響後</span><small>AN ARCHIVE OF AFTER-SCHOOL HOURS</small><small class="issue-year">TAIWAN &nbsp;·&nbsp; 2005 — 2012</small></div>
     </header>
-    <button id="score-next" data-glass hidden aria-label="往下捲動，預覽下一段">往下捲動 ↓</button>
+    <button id="score-next" data-glass hidden aria-label="往下捲動，預覽下一段">↓</button>
     <section id="spirit-stage" aria-label="四隻精靈聚合開機動畫" hidden>
       <canvas id="spirit-film" aria-label="四隻精靈合流，字符聚成 s.，句點跳動後穿過藍色筆畫，從螢幕拉遠看見電腦。"></canvas>
       <div id="load-panel" role="status"><div id="load-log"></div><div id="load-pct"></div><div id="load-track"><i></i></div></div>
       <nav class="spirit-actions" aria-label="開機動畫控制">
-        <button id="spirit-enter" type="button">略過片頭 <span aria-hidden="true">↗</span></button>
+        <button id="spirit-enter" type="button" aria-label="略過片頭">↗</button>
       </nav>
     </section>
-    <p id="notice" role="alert" hidden>這一頁的電腦場景需要 WebGL 2。請在瀏覽器設定開啟硬體加速，再重新整理。</p>
+    <p id="notice" role="alert" hidden>這台電腦需要 WebGL 2 的輔助才能點亮螢幕。請在瀏覽器設定開啟硬體加速，再重新整理一次。</p>
     <noscript>請啟用 JavaScript 以繪製電腦場景。</noscript>
   </main>
   <div class="glass-dock" data-glass role="group" aria-label="聲音與主題">
-  <button id="music-sound" type="button" aria-label="電腦聲音與背景音樂" aria-pressed="true" title="靜音" hidden>
+  <button id="music-sound" type="button" aria-label="電腦聲與配樂" aria-pressed="true" title="靜音" hidden>
     <svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
       <path d="M3 8h3l5-4v12l-5-4H3z"/><path class="audible" d="M15 7q2 3 0 6m3-9q4.5 6 0 12"/><path class="silent" d="m15 8 5 5m-5 0 5-5"/>
     </svg>
   </button>
-  <button id="wind-sound" type="button" aria-label="草丘微風聲" aria-pressed="true" title="關閉微風聲" hidden><span class="tray"><canvas width="48" height="40" aria-hidden="true"></canvas></span></button>
+  <button id="wind-sound" type="button" aria-label="草丘的風聲" aria-pressed="true" title="關閉微風聲" hidden><span class="tray"><canvas width="48" height="40" aria-hidden="true"></canvas></span></button>
 
   <button id="theme" type="button" aria-label="正午主題" aria-pressed="false" title="換成正午主題" hidden><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="4.2"/><path class="rays" d="M11 2v2.2M11 17.8V20M2 11h2.2M17.8 11H20M4.6 4.6l1.6 1.6M15.8 15.8l1.6 1.6M4.6 17.4l1.6-1.6M15.8 6.2l1.6-1.6"/></svg></button>
   </div>

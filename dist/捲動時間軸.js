@@ -388,7 +388,7 @@ const api=window.MeadowScore={rate:1,loop:false,get note(){return note;},get act
     segment='scroll';api.chapterRange=false;
     if(entryMode){window.MeadowActor?.rest();release=0;time=0;scrollLock=0;window.scrollTo(0,0);}entryMode=false;dirty=true;editing=false;document.body.classList.remove('score-editing');syncScroll();signal('scoreeditor');notify();}
 };
-// 「往下捲動」前進一個視窗高，不隨總長改變。
+// 往下捲的箭頭按鈕前進一個視窗高，不隨總長改變。
 $('score-next').onclick=()=>window.scrollTo({top:length()/doc.length,behavior:'instant'});
 // 電腦平轉的時刻（找第一段角度改變的關鍵幀），金蝶從 start 起不再開始新一輪。
 // start 開始平轉、land 轉完停穩、copy 說明文字出現。鏡頭、文字與音量鍵都讀這裡，拖動電腦軌的關鍵幀會一起跟著走。

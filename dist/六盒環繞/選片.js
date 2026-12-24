@@ -140,8 +140,8 @@ function createPicker(ctx,low,ease,cases){
      rows.forEach((b,j)=>j===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
      code.textContent='0'+(i+1)+' / 06　　'+g.year;
      title.textContent=g.title;
-     chars=Array.from(g.appeal,ch=>{const el=document.createElement('span');el.textContent=ch;return el});
-     copy.replaceChildren(...chars);
+     chars=[];
+     copy.replaceChildren(...Phrases(g.appeal,t=>Array.from(t,ch=>{const el=document.createElement('span');el.textContent=ch;chars.push(el);return el})));
    }
    const k=ease(85.8,88.15,t),read=low.matches?1:Math.min(k,ease(0,900,now-born));
    const state=[innerWidth,innerHeight,i,k,read,LightInk.value].join('/');

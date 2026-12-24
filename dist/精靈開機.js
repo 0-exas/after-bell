@@ -278,11 +278,11 @@
   }
   skip.onclick=()=>{
     meadow.unlock();
-    if(Home.progress<1){skipRequested=true;skip.textContent='準備中…';return;}
+    if(Home.progress<1){skipRequested=true;skip.textContent=skip.ariaLabel='準備中…';skip.ariaBusy='true';return;}
     leave();
   };
   addEventListener('homeprepared',()=>{
-    if(skipRequested||motion.matches){loading=false;skip.textContent='略過片頭 ↗';leave();}
+    if(skipRequested||motion.matches){loading=false;skip.textContent='↗';skip.ariaLabel='略過片頭';skip.ariaBusy=null;leave();}
   });
   window.addEventListener('keydown',e=>{if(active&&e.key==='Escape'&&!hooks.escape?.(e)){e.stopPropagation();skip.click();}},true);
   document.addEventListener('visibilitychange',()=>{

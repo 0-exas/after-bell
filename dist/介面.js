@@ -19,3 +19,5 @@
     }
   },true);
 })();
+// 介紹文字以逗號、句號為單位換行，詞不會被拆成兩半。放不下整句時才在句中換行。選片和開盒共用。
+window.Phrases=(text,inside=t=>[t])=>text.match(/[^，。]+[，。」]*/g).map(t=>{const el=document.createElement('span');el.className='phrase';el.append(...inside(t));return el});

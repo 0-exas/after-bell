@@ -9,29 +9,29 @@
       { out: [41, 47], lines: [
         { text: '很多人的電腦課，', in: [2, 12] },
         { text: '最後十分鐘', size: 'giant', in: [7, 21] },
-        { text: '是這樣過的：', in: [17, 27] }] },
+        { text: '才真正開始。', in: [17, 27] }] },
       { out: [94, 96.5], lines: [
         { text: '方塊往下掉，', size: 'wide', move: 'drop', in: [47, 58] },
         { text: '排滿一行就消失。', size: 'row', move: 'drop', in: [60, 76], clears: true }] },
       { out: null, lines: [
         { text: '這個遊戲', in: [95, 97.2] },
         { text: '1984 年', size: 'number', move: 'drop', in: [95.6, 99] },
-        { text: '在莫斯科寫成，', in: [97, 99.4] },
-        { text: '比這台電腦早了十幾年。', in: [97.8, 100] }] }
+        { text: '在莫斯科寫成。', in: [97, 99.4] },
+        { text: '眼前這台電腦，要再等十六年。', in: [97.8, 100] }] }
     ]
   };
   const TOWER = {
-    label: 'Compaq Presario 5000，直立式主機',
+    label: 'Compaq Presario 5000，2000 年 6 月發表',
     scenes: [
       { out: [62, 67], lines: [
         { text: '眼看方塊就要落地，', in: [3, 14] },
         { text: '你往左按了一下。', size: 'step', in: [11, 24], push: [34, 37.5] },
-        { text: '還好，來得及。', in: [42, 52] }] },
+        { text: '它跟上了。', in: [42, 52] }] },
       { out: null, lines: [
-        { text: '當年的電腦算力有限。', in: [66, 75] },
+        { text: '那時電腦算力不寬裕。', in: [66, 75] },
         { text: '有些遊戲只重畫', in: [70, 79] },
         { text: '變動的那幾格，', size: 'cells', move: 'redraw', in: [76, 90] },
-        { text: '好讓畫面跟得上你的手。', in: [88, 98] }] }
+        { text: '省下來的，都留給你的手。', in: [88, 98] }] }
     ]
   };
   const score = window.MeadowScore, stage = document.getElementById('score-stage');

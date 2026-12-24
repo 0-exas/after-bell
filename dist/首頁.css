@@ -34,7 +34,7 @@ html::-webkit-scrollbar{display:none}
 .signature canvas{width:1.65em;filter:drop-shadow(0 2px 4px #13367555)}
 .index-copy{grid-column:4/7}
 .archive-no{grid-column:10/13;justify-self:end;display:grid;grid-template-columns:auto auto;align-items:center;column-gap:9px;white-space:nowrap}
-/* 直接選片：接在「VOL. 01 — 06 GAMES」下一行，和左邊刊頭的第二行對齊。 */
+/* 先去選片：接在「VOL. 01 — 06 GAMES」下一行，和左邊刊頭的第二行對齊。 */
 #to-discs{grid-column:2;justify-self:start;position:relative;margin:0;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;color:inherit;text-shadow:inherit;pointer-events:auto;cursor:pointer;transition:color .12s}
 #to-discs::after{content:"";position:absolute;inset:-4px -14px -14px}
 #to-discs:is(:hover,:focus-visible){color:var(--ui-gold)}
@@ -46,6 +46,7 @@ html::-webkit-scrollbar{display:none}
 #spirit-stage .spirit-actions{gap:16px;justify-content:start;align-items:center;bottom:3vh;left:var(--gutter);right:var(--gutter)}
 #spirit-stage .spirit-actions button{white-space:nowrap;background:transparent!important;box-shadow:none;border:0;padding:10px 0;opacity:.66;font-size:12px!important}
 #spirit-stage #spirit-enter{margin-left:auto;opacity:1}
+#spirit-stage #spirit-enter:not([aria-busy]){min-width:44px;height:44px;padding:0;font-size:20px!important;text-align:right} /* 只有箭頭，觸控範圍補到 44 */
 #spirit-stage .spirit-actions button:hover{opacity:1}
 .preparing .spirit-actions button:not(#spirit-enter){visibility:hidden}
 #load-panel{position:absolute;left:50%;transform:translateX(-50%);font:12px/1.6 var(--mono);letter-spacing:.06em;pointer-events:none}

@@ -5,43 +5,43 @@ const games = [
   {
     year: 1996, tag: "反應",
     key: "shaft", remake: "After Bell 立體版　依原作規則重做", edition: "收錄版本 ｜ iPel 網頁重製", title: "小朋友下樓梯", english: "NS-SHAFT", author: "草薙昭彦／NAGI-P SOFT",
-    origin: "日本 NAGI-P SOFT 的電腦小品，早期便有 Windows 和 Mac 版本。主角得趕在天花板的尖刺追上前往下走。",
-    appeal: "只用左右兩鍵，一失足卻可能連掉好幾層。最深到過哪一層，很適合拿來和隔壁同學比。",
+    origin: "1996 年由草薙昭彦的 NAGI-P SOFT 推出。原名 NS-SHAFT，shaft 是直直往下的豎井。到了台灣，大家叫它小朋友下樓梯。",
+    appeal: "左右挪步，趕在上方針刺壓下前，往更深處落去。",
     controls: "左右移動，沿平台向下。", source: "https://www.nagi-p.com/v1/"
   },
   {
     year: 2003, tag: "時機",
     key: "gold", remake: "After Bell 立體版　玩法致敬", edition: "玩法致敬 ｜ 礦脈作業站", title: "黃金礦工", english: "GOLD MINER", author: "GameRival",
-    origin: "GameRival 在 2003 年推出的採礦遊戲。地面上的礦工搖著絞盤，把地底的金塊一顆顆拉回來。",
-    appeal: "只差一點就會把金塊旁的大石頭抓上來。一次出手要賭準頭，也要算準還剩多少時間。",
+    origin: "GameRival 在 2003 年推出，後來在小遊戲網站上流傳。放鉤子只要按一個鍵，難的是等。",
+    appeal: "鉤子盪來盪去，在等最大的那塊金子。只要手快了半拍，拉上來的就是石頭。",
     controls: "等待鉤爪對準，按下方向鍵放鉤。", source: "https://gamefaqs.gamespot.com/flash/514637-gold-miner/data"
   },
   {
     year: 2001, tag: "跳躍",
     key: "tower", remake: "After Bell 立體版　玩法致敬", edition: "玩法致敬 ｜ 霜塔信使", title: "冰塔跳躍", english: "ICY TOWER", author: "Johan Peitz、Anders Svensson",
-    origin: "Free Lunch Design 在 2001 年推出初代 Icy Tower。這座向上延伸的高塔，從家用電腦一路傳到各地。",
-    appeal: "助跑越快，跳得越高。連續越過幾層的瞬間，普通的跳台變成追求紀錄的節奏遊戲。",
+    origin: "瑞典的 Free Lunch Design 在 2001 年 12 月推出。塔沒有頂樓，你跳到哪裡，它就蓋到哪裡。",
+    appeal: "借一點助跑，在階梯加速之前，抓準起跳的瞬間。",
     controls: "左右助跑，抓準時機跳躍。", source: "https://icytower.com/presskit/"
   },
   {
     year: 1990, tag: "推理",
     key: "mines", remake: "After Bell 立體版　1cto 規則引擎", edition: "收錄版本 ｜ 踩地雷・1cto 規則引擎", title: "踩地雷", english: "MINESWEEPER", author: "Curt Johnson、Robert Donner",
-    origin: "兩位微軟工程師的數字解謎遊戲，後來隨 Windows 走進家用電腦。每個數字都提示八鄰格中的地雷數量。",
-    appeal: "熟悉的方格就在桌面附近。一小片安全區展開時，原本只能猜測的棋盤突然有了線索。",
+    origin: "微軟的 Curt Johnson 和 Robert Donner 寫的，1990 年收進 Windows 娛樂包。兩年後跟著 Windows 3.1，直接裝進電腦裡。",
+    appeal: "左鍵翻開，右鍵插旗。沒把握的地方，就先留著等像素幫你一把。",
     controls: "左鍵掀開格子，右鍵插旗。", source: "https://www.microsoftalumnivoices.com/robert-donner"
   },
   {
     year: 1997, tag: "球類",
     key: "volley", remake: "After Bell 立體版　玩法致敬", edition: "玩法致敬 ｜ 潮線排球", title: "皮卡丘打排球", english: "PIKACHU VOLLEYBALL", author: "SACHI SOFT／SAWAYAKAN",
-    origin: "1997 年的 Windows 排球小品，把球場縮成一個畫面。可以與電腦對打，也可以找個人共用鍵盤。",
-    appeal: "隔網跳起來扣球，下一秒就得準備救球。兩個人擠在同一台電腦前，比分很快就有了意義。",
+    origin: "1997 年出自日本的 Windows 小遊戲，原名的意思是「對戰皮卡丘，沙灘排球篇」。沒有對手的時候，電腦陪你打。",
+    appeal: "當年兩個人擠一張鍵盤，手肘碰著手肘。球一過網，誰也沒空說話。",
     controls: "左右移位、跳躍，再抓時機擊球。", source: "https://github.com/gorisanson/pikachu-volleyball"
   },
   {
     year: 2005, tag: "動作",
     key: "dad", remake: "After Bell 立體版　玩法致敬", edition: "玩法致敬 ｜ 霓虹連招道場", title: "狂扁小朋友", english: "DAD ’N ME", author: "Tom Fulp、Dan Paladin",
-    origin: "2005 年 7 月發表於 Newgrounds 的 Flash 橫向動作遊戲。Tom Fulp 寫程式，Dan Paladin 負責美術。",
-    appeal: "粗線條的紫色人物一眼就認得。作品發表後登上 Newgrounds 首頁，隨後取得每週玩家票選獎。",
+    origin: "Tom Fulp 寫程式，Dan Paladin 畫圖，2005 年 7 月放上 Newgrounds。隔年拿下獨立遊戲節的最佳網頁遊戲。",
+    appeal: "紫色大個子走進操場，一拳接著一拳。期末特別多人開這一片。",
     controls: "方向鍵移動，A、S 鍵使出不同力道的拳擊。", source: "https://www.newgrounds.com/portal/view/254456"
   }
 ];

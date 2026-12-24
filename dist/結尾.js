@@ -55,10 +55,11 @@ addEventListener('pointermove', ev => { pointer = [2 * ev.clientX / innerWidth -
 
 // ── 文字與返回
 const copy = document.createElement('section'); copy.id = 'ending-copy';
-copy.innerHTML = '<div class="words"><p></p></div><nav class="acts"><button>回到首頁　↑</button><button class="milk">再選一片</button></nav>';
+copy.innerHTML = '<div class="words"><p></p></div><nav class="acts"><button>回到開頭　↑</button><button class="milk">再玩一下</button></nav>';
 document.querySelector('main').append(copy);
-const chars = [...'鐘響了，這堂電腦課就上到這裡。謝謝你陪我玩到最後。'].map(ch => { const s = document.createElement('span'); s.textContent = ch; return s; });
-copy.querySelector('p').append(...chars.slice(0, 15), document.createElement('br'), ...chars.slice(15));
+const lines = ['鐘響了，今天先玩到這裡。', '回家路上小心，明天見。'].map(line => [...line].map(ch => { const s = document.createElement('span'); s.textContent = ch; return s; }));
+const chars = lines.flat();
+copy.querySelector('p').append(...lines[0], document.createElement('br'), ...lines[1]);
 const [home, again] = copy.querySelectorAll('button');
 again.onclick = ev => PageTurn.discs(again, !ev.detail); home.onclick = () => PageTurn.top(home);
 [again, home].forEach(b => Glass.fit(b));

@@ -60,7 +60,7 @@ function createAlbum(ctx,cases,low,ease){
    index=i;start=performance.now();stroke=-1;tilt=0;
    // 夜間蓋一層深藍。正午不能蓋白，會被當成強光炸出星芒，改成把後面擦淡，透出頁面的白。
    Object.assign(filter.material,LightInk.value?{blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor}:{blending:T.NormalBlending});
-   title.textContent=g.title;origin.textContent=g.origin;
+   title.textContent=g.title;origin.replaceChildren(...Phrases(g.origin));
    version.textContent=g.remake;keys.textContent=g.controls;
    // 找到過的典故留在盒子裡，隨時能再讀。
    note.hidden=!ReelSave.has(g.key);
