@@ -13,6 +13,7 @@
 /* 字符牆改成印在紙上的極淡藍墨，漣漪經過才看得清楚，不弄髒字旁的白。 */
 .noon #neon-field{filter:invert(1) hue-rotate(180deg) saturate(1.6);mix-blend-mode:multiply;opacity:calc(var(--wall,1)*var(--leave,1)*.34)!important}
 .noon :is(#light-flow,#power-hint){filter:invert(1) hue-rotate(180deg);mix-blend-mode:multiply}
+.noon #power-label{text-shadow:none}
 .noon #score-stage::after{display:none}
 .noon body:not(.outdoors) :is(.signature,#mast,#mast *){color:var(--ui-ink);text-shadow:none;filter:none}
 .noon body:not(.outdoors) .signature.signature canvas{filter:brightness(0)}

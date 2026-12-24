@@ -208,9 +208,18 @@ window.createSpiritRenderer = function (canvas, atlas, emitters, impact) {
       if(exitMode==5){
         float line=max(.0001,aa*max(.01,1.-push));
         float ink=1.-smoothstep(-line,line,front);
-        // 重新整理時 s. 是一扇窗：靠近的同時字面褪成透明，從字裡看見頁首。
-        float see=ink*window*smoothstep(.02,.46,passage);
-        frag=vec4(mix(dark+emission,coatedInk(g,front,push),ink)*(1.-see),1.-see);
+        vec3 face=coatedInk(g,front,push);
+        float see=0.;
+        if(window>0.&&passage>0.){
+          // 重新整理時 s. 是一扇窗。藍色像一層薄膜，從鏡頭要穿過的那一點開始變薄，往外散開，
+          // 最後才退到筆畫邊緣，和洞口的邊光接在一起。每一處都慢慢變薄，看不到分界。
+          float inside=max(0.,-front)/max(.12,1.-push);
+          float later=.40*min(1.,length(g-entry)/5.2)+.40*exp(-3.*inside);
+          float thin=smoothstep(0.,1.,(passage/.74-later*.82)/.58);
+          see=ink*thin;
+          face=mix(face,dark+emission,.55*thin*exp(-5.*inside));
+        }
+        frag=vec4(mix(dark+emission,face,ink)*(1.-see),1.-see);
         return;
       }
       vec3 col=dark*(1.-hole)+wall*radiance*.46+emission;

@@ -600,7 +600,9 @@ window.MeadowStoryboard = {
     "hintRough": 1.4,
     "hintSize": 0.85,
     "hintSpan": 1.2,
-    "hintPace": 100
+    "hintPace": 100,
+    "hintTextX": 0,
+    "hintTextY": 2
   },
   "coverEnd": 4.5,
   "flightPath": 3,

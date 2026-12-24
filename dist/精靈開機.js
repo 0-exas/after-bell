@@ -202,9 +202,33 @@
     const arc=(start,span)=>{const u=clamp((phase-start)/span);return 4*u*(1-u);};
     return .62*arc(0,.42)+.30*arc(.48,.30);
   }
-  // 重新整理：s. 已經成形，句點一邊跳一邊等頁首準備好，落地的那一刻穿過去。
+  // 重新整理：不再等精靈飛來。小方塊俐落地長成 s.，光隨後亮起，頁首準備好就穿過去。還沒好時句點一邊跳一邊等，落地才走。
+  // 這時主程式正忙著讀大檔，方塊與亮起交給瀏覽器自己播（CSS），才不會頓。holdTime 從負值起算，0 起句點開始跳。
+  const LIT=.52;
+  let seed=null,grown=false,lit=false;
+  const awake=()=>document.documentElement.classList.remove('waking');
+  function plant(){
+    if(!Home.back||motion.matches)return;
+    stage.hidden=false;
+    const w=canvas.clientWidth,h=canvas.clientHeight,{markOrigin:[x,y],markScale}=makeFrame(standing);
+    const cell=Math.min(w*.065,h*.052)*markScale,has=(x,y)=>cells.some(c=>c.x===x&&c.y===y);
+    seed=document.createElement('div');seed.className='spirit-seed';seed.setAttribute('aria-hidden','true');
+    seed.style.cssText=`left:${w*(1+x)/2-4*cell}px;top:${h*(1+y)/2-3*cell}px;--cell:${cell}px`;
+    let last=null,end=0;
+    for(const {x,y,arrival} of cells){
+      const tile=document.createElement('i'),at=arrival*.8,r=(i,j)=>has(x+i,y)||has(x,y+j)?0:settings.pixelRadius+'%';
+      tile.style.cssText=`left:${(x-.5)*cell}px;top:${(y-.5)*cell}px;border-radius:${r(-1,-1)} ${r(1,-1)} ${r(1,1)} ${r(-1,1)};animation-delay:${at.toFixed(3)}s`;
+      if(at>=end){end=at;last=tile;}
+      seed.append(tile);
+    }
+    last.addEventListener('animationend',()=>{grown=true;});setTimeout(()=>{grown=true;},1600);
+    stage.prepend(seed);
+  }
+  function light(){lit=true;canvas.classList.add('lit');}
+  function clearSeed(){seed?.remove();seed=null;}
   const back=Home.back,standing=impact+1.2,beat=2.05;
-  const arrived=()=>back?Home.greetedAt>0&&performance.now()-Home.greetedAt>150&&holdTime%beat>.8:holdTime>=Home.config().hold;
+  const rested=()=>holdTime<0?holdTime>-.08:holdTime%beat<.02||holdTime%beat>.8;
+  const arrived=()=>back?Home.greetedAt>0&&performance.now()-Home.greetedAt>150&&rested():holdTime>=Home.config().hold;
   function landing(seconds){
     if(back)return doubleHop(seconds%beat);
     const hold=Home.config().hold,span=Math.min(.78,hold);
@@ -235,7 +259,9 @@
           if(Home.progress===1&&time>=impact)loading=false;
         }else time+=automatic&&time>=formed?Math.min(.08,dt):step;
       }else idle+=dt;
-      if(automatic&&time>=formed&&!loading)holdTime+=Math.min(.1,dt);
+      if(seed&&!lit){if(grown)light();}
+      else if(automatic&&time>=formed&&!loading)holdTime+=Math.min(holdTime<0?.42:.1,dt);
+      if(seed&&holdTime>-.09)clearSeed();
     }
     previous=now;
     if(time>=duration){
@@ -253,16 +279,16 @@
   }
   function start(withEditor=false){
     if(!render)return;
-    automatic=!withEditor;holdTime=0;legacyFlight=false;
+    automatic=!withEditor;holdTime=seed?-LIT:0;legacyFlight=false;
     if(Home.progress===1)loading=false;
-    active=true;stage.hidden=false;dock.inert=true;dock.hidden=true;
+    active=true;stage.hidden=false;awake();dock.inert=true;dock.hidden=true;
     editing=withEditor;hooks.start?.();
     if(back&&!withEditor)loading=false;
     seek(withEditor?1:back?standing:0,!withEditor);
   }
   function leave(){
     if(!active)return;
-    automatic=false;
+    automatic=false;clearSeed();
     flying=false;passage=0;held=-1;stage.classList.remove('in-flight');
     active=false;playing=false;cancelAnimationFrame(request);request=0;previous=null;
     stage.hidden=true;editing=false;dock.inert=false;dock.hidden=false;hooks.leave?.();
@@ -287,8 +313,13 @@
     leave();
   };
   addEventListener('homeprepared',()=>{
-    if(skipRequested||motion.matches){loading=false;skip.textContent='↗';skip.ariaLabel='略過片頭';skip.ariaBusy=null;leave();}
+    if(skipRequested||motion.matches){loading=false;skip.textContent='↗';skip.ariaLabel='略過片頭';skip.ariaBusy=null;settle();}
   });
+  // 減少動態又是重新整理時，靜止的 s. 停到頁首真的畫好才換，不會閃過開機前的線框。
+  function settle(){
+    if(!back||!motion.matches||Home.greetedAt>0||Home.failed)return leave();
+    requestAnimationFrame(settle);
+  }
   window.addEventListener('keydown',e=>{if(active&&e.key==='Escape'&&!hooks.escape?.(e)){e.stopPropagation();skip.click();}},true);
   document.addEventListener('visibilitychange',()=>{
     previous=null;
@@ -303,13 +334,14 @@
     get editing(){return editing;},set editing(on){editing=on;previous=null;draw();queue();}};
   async function prepare(){
     try{const painter=window.createSpiritRenderer(canvas,null,emitters,impact);await painter.ready();render=painter;}
-    catch(error){console.warn('精靈開機無法啟動',error);stage.hidden=true;meadow.release();return;}
+    catch(error){console.warn('精靈開機無法啟動',error);stage.hidden=true;awake();meadow.release();return;}
     start();
-    if(motion.matches){seek(0,false);if(Home.progress===1)leave();}
+    if(motion.matches){seek(back?standing:0,false);if(Home.progress===1)settle();}
   }
   canvas.addEventListener('webglcontextrestored',prepare);
   if(meadow && !$('meadow').hidden){
     meadow.hold(.68);
+    plant();
     prepare();
-  }
+  }else awake();
 })();

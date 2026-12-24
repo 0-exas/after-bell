@@ -103,13 +103,17 @@ body #score-next{right:var(--gutter)}
 #wake-pc:focus-visible{box-shadow:inset 0 0 0 2px #fff}
 /* 久未按電源的收縮提示，疊在機身上、按壓區下。 */
 #power-hint{position:absolute;z-index:36;transform:translate(-50%,-50%);pointer-events:none;mix-blend-mode:screen}
+/* 與頁首英文小字（.issue small）同字體、同字級。平常白，光圈收到按鍵時映上金色。 */
+#power-label{position:absolute;left:0;top:0;z-index:36;will-change:transform;pointer-events:none;white-space:nowrap;font:560 clamp(10px,.8vw,14.5px)/1.65 var(--ui-font);letter-spacing:.14em;margin-right:-.14em;
+  color:color-mix(in srgb,var(--ui-gold) var(--lit,0%),var(--ui-ink));text-shadow:0 0 6px #050a24,0 0 14px #050a24}
 
 
 
 /* 控制列在 main 外面，片頭覆蓋期間必須整組放到 main 後面。 */
 body:has(#spirit-stage:not([hidden])) .glass-dock[inert]{z-index:-1}
 /* 重新整理時從 s. 的字面看進頁首，控制列要一起在裡面。 */
-.returning body:has(#spirit-stage.in-flight) .glass-dock[inert]{z-index:3}
+.returning body:has(#spirit-stage.in-flight) .glass-dock[inert]{z-index:3;animation:dock-in .22s .66s ease-out backwards}
+@keyframes dock-in{from{opacity:0}}
 .dark-start .glass-dock{opacity:calc(.85 * var(--arrival,1))}
 .dark-start .glass-dock[inert]{transition:none}
 .dark-start .glass-dock:is(:hover,:focus-within){opacity:1}

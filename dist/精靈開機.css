@@ -9,4 +9,13 @@
 .spirit-actions button { padding:8px 14px; pointer-events:auto; font-size:13px!important; background:linear-gradient(155deg,#354052da,#101726eb)!important; box-shadow:inset 0 1px #ffffff24,0 3px 15px #0005; }
 .spirit-actions span { color:#b9dbfc; }
 #spirit-stage :focus-visible { outline:2px solid #a5ddff; outline-offset:2px; }
+/* 片頭出現前，底色先和片頭一樣黑，不閃出頁面的藍底或白底。片頭一出現就由 精靈開機.js 拿掉。 */
+html.waking body { background:#05080e; }
+/* 重新整理時的成形：方塊先長成 s.，畫布上的光再疊上來。穿入前底色不透，不會先露出頁首。 */
+.returning #spirit-stage:not(.in-flight) { background:#05080e; }
+.spirit-seed { position:absolute; width:calc(8*var(--cell)); height:calc(6*var(--cell)); }
+.spirit-seed i { position:absolute; width:calc(var(--cell) + .6px); height:calc(var(--cell) + .6px); background:rgb(15 52 229); will-change:transform; animation:spirit-tile .17s cubic-bezier(.3,.1,.2,1) backwards; }
+.spirit-seed ~ #spirit-film { opacity:0; }
+.spirit-seed ~ #spirit-film.lit { opacity:1; transition:opacity .4s ease-out; }
+@keyframes spirit-tile { from { transform:scale(0); } }
 #spirit-stage.in-flight .spirit-actions, .returning #load-panel, .returning .spirit-actions { display:none; }
