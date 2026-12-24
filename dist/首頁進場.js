@@ -185,8 +185,8 @@ function primeUI(){
 async function prepare(){
   await paint();
   const script=document.createElement('script');
-  // 手機載入減過面的模型，外形相同，檔案不到一半。
-  script.src='設計素材/Presario 電腦角色/'+(Quality.light?'角色播放器-手機.js':'角色播放器.js');
+  // 只有手機載入減過面的模型，檔案不到一半。電腦不論快慢都用完整的：減過面的溝紋在電腦上看，反光會碎裂。
+  script.src='設計素材/Presario 電腦角色/'+(Quality.phone?'角色播放器-手機.js':'角色播放器.js');
   script.onerror=()=>dispatchEvent(new Event('actorerror'));
   script.onload=()=>{if(tasks.has('source'))script.onerror();};
   document.body.append(script);

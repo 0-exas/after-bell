@@ -3958,7 +3958,8 @@ totalEmissiveRadiance+=lamp*flux*vec3(.025,.59,4.85);`)),g.fragmentShader=`unifo
         ${S?"reflectedLight.directSpecular+=edgeSpectrum(normalize(vNormal),V,Lkey)*visibility*"+(D.transmission>0?".21":"1.")+";":""}
         float gloss=1.-roughnessFactor;
         float tight=mix(390.,670.,gloss);
-        ${window.Quality?.light?`
+        ${window.Quality?.phone?`
+        // \u53EA\u6709\u624B\u6A5F\u9019\u6A23\u505A\u3002\u96FB\u8166\u4E0D\u8AD6\u5FEB\u6162\u90FD\u7528\u4E0B\u9762\u90A3\u689D\u5C16\u92B3\u7684\u9AD8\u5149\uFF0C\u6E9D\u7D0B\u7684\u53CD\u5149\u548C\u516D\u8292\u661F\u9760\u5B83\u624D\u4EAE\u5F97\u8D77\u4F86\u3002
         // \u624B\u6A5F\u7684\u50CF\u7D20\u6BD4\u4E3B\u6A5F\u7684\u6E9D\u7D0B\u9084\u7C97\uFF0C\u5C16\u92B3\u7684\u9AD8\u5149\u6703\u6642\u6709\u6642\u7121\u3002\u540C\u4E00\u500B\u50CF\u7D20\u88E1\u6CD5\u7DDA\u8B8A\u5316\u8D8A\u5927\uFF0C\u9AD8\u5149\u5C31\u6524\u5F97\u8D8A\u5BEC\u3001\u8D8A\u6DE1\uFF0C\u7E3D\u4EAE\u5EA6\u4E0D\u8B8A\u3002
         vec3 nx=dFdx(normal),ny=dFdy(normal);
         float wide=2./(2./(tight+2.)+min(dot(nx,nx)+dot(ny,ny),.18))-2.;

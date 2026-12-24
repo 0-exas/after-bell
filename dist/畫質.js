@@ -1,6 +1,7 @@
 // 每台裝置用哪一種畫法、多高的解析度，都在這裡決定。
 // 白話說：手機一律用省力的畫法。電腦在載入最前面先畫一小張圖測速，跑得動就維持完整畫質，
-// 跑不動就改用手機那套，瀏覽時還是慢再一級一級降解析度，並記住結果給下次用。
+// 跑不動就省背景、影子更新和解析度，瀏覽時還是慢再一級一級降解析度，並記住結果給下次用。
+// 電腦主機的模型與高光不論哪一級都是完整的，質感靠這兩樣，不拿來換速度。
 // 網址加 ?light=1 可在電腦上看手機的畫法，?light=0 可在手機上看完整畫法。?tier=light 或 full 指定電腦的畫法。
 const PHONE = {
   density: 1.5,    // 立體畫面的解析度上限（倍）。越小越順也越軟，電腦是 2。文字與按鈕不受影響
@@ -15,6 +16,9 @@ const DESK = {
   steps: [[2, 1.25], [1.25, .8], [1, .75], [.8, .65]], // 由清楚到最順：[畫面解析度, 字符牆解析度]。牆降到 .5 背景星點會看不見
   last: [.5, .4],  // 沒開硬體加速時才用的最低一級
   slow: 20,        // 較慢的四成超過幾毫秒就再降一級
+  // 名稱裡有這些字的是獨立顯示卡或 Apple 晶片，一律從完整畫質開始。測速遇到顯示卡剛醒或正在忙會量錯，RTX 4060 量過 9 毫秒。
+  strong: /NVIDIA|GeForce|Quadro|Radeon (RX|Pro)|Arc.{0,6} [AB]\d{3}|Apple M\d/i,
+  soft: /SwiftShader|llvmpipe|Basic Render|Software/i, // 沒開硬體加速
   keep: 3          // 降級的結果記幾天
 };
 window.Quality = (() => {
@@ -91,10 +95,12 @@ window.Quality = (() => {
   // 電腦測速：在看不見的小畫布上算一張 1024 見方的圖，取最快的一次。畫面越大門檻越嚴。
   function gauge() {
     const KEY = 'after-bell-quality', tier = query.get('tier');
-    let saved = null, cost = 0;
-    try { saved = JSON.parse(localStorage.getItem(KEY)); if (!(saved?.v === 1 && Date.now() - saved.at < DESK.keep * 864e5)) saved = null; } catch {}
+    let saved = null, cost = 0, card = '';
+    try { saved = JSON.parse(localStorage.getItem(KEY)); if (!(saved?.v === 2 && Date.now() - saved.at < DESK.keep * 864e5)) saved = null; } catch {}
     try {
       const gl = document.createElement('canvas').getContext('webgl2', { antialias: false, depth: false });
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      card = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
       const program = gl.createProgram(), px = new Uint8Array(4);
       for (const [type, body] of [[gl.VERTEX_SHADER, 'void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}'],
         [gl.FRAGMENT_SHADER, 'precision highp float;out vec4 o;uniform float k;void main(){vec3 v=vec3(gl_FragCoord.xy*.01,k);for(int i=0;i<48;i++)v=fract(v.yzx*1.37+sin(v.zxy*3.1+float(i))*.5);o=vec4(v,1.);}']]) {
@@ -117,18 +123,19 @@ window.Quality = (() => {
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     } catch {}
     const ratio = Math.min(devicePixelRatio, 2, 2560 / innerWidth || 1, 1600 / innerHeight || 1), load = cost * Math.max(1, innerWidth * innerHeight * ratio * ratio / 1.75e6) ** .7;
-    const slow = tier ? tier === 'light' : load > DESK.weak || !!saved?.light;
-    return { KEY, cost, load, light: slow, step: tier ? 0 : saved?.light && slow ? saved.step : 0, crawl: cost > 30 };
+    // 測速只用來分辨看不出強弱的顯示卡。強的要實際瀏覽連續兩次都慢，才會記下來改省力。
+    const strong = DESK.strong.test(card), slow = tier ? tier === 'light' : !strong && load > DESK.weak || !!saved?.light;
+    return { KEY, cost, load, card, strong, light: slow, step: tier ? 0 : saved?.light && slow ? saved.step : 0, crawl: DESK.soft.test(card) };
   }
 
   // 電腦瀏覽時的自動降級。省電模式把畫面鎖在每秒 30 格時，降了也不會變快，就還原。
   function tune() {
     // 螢幕本身的倍率比那一級低時，那一級等於沒降，跳過。
     const levels = DESK.steps.slice(light ? 1 : 0).concat(desk.crawl ? [DESK.last] : []).map(([d, w]) => [Math.min(d, devicePixelRatio), w]).filter(([d], i, all) => !i || d < all[i - 1][0] - .05);
-    const begin = desk.crawl ? levels.length - 1 : Math.min(levels.length - 1, desk.step || (light && desk.load > 4.5 ? 1 : 0));
-    let step = begin, last = 0, skip = 0, gaps = [], first = null, done = false;
+    const begin = desk.crawl ? levels.length - 1 : Math.min(levels.length - 1, desk.step || (light && !desk.strong && desk.load > 4.5 ? 1 : 0));
+    let step = begin, last = 0, skip = 0, gaps = [], first = null, done = false, doubt = desk.strong;
     const set = n => { step = n; [q.density, q.wall] = levels[n]; gaps = []; last = 0; skip = 4; dispatchEvent(new Event('qualitychange')); };
-    const save = () => { try { localStorage.setItem(desk.KEY, JSON.stringify({ v: 1, light: true, step: Math.max(0, light ? step : step - 1), at: Date.now() })); } catch {} };
+    const save = () => { try { localStorage.setItem(desk.KEY, JSON.stringify({ v: 2, light: true, step: Math.max(0, light ? step : step - 1), at: Date.now() })); } catch {} };
     if (!light) Object.assign(q, { wallGap: 20, wallRest: 36 });
     [q.density, q.wall] = levels[begin]; q.desk = { cost: desk.cost, load: desk.load, get step() { return step; } };
     if (!query.has('tier')) requestAnimationFrame(function watch(now) {
@@ -141,7 +148,8 @@ window.Quality = (() => {
       if (gaps.length < 60 && !(gaps.length > 24 && gaps.reduce((a, b) => a + b) > 1500)) return;
       gaps.sort((a, b) => a - b);
       const n = gaps.length, mid = gaps[Math.floor(n * .6)], spread = gaps[Math.floor(n * .9)] - gaps[Math.floor(n * .1)]; gaps = [];
-      if (mid <= DESK.slow) return;
+      if (mid <= DESK.slow) { if (!first) doubt = desk.strong; return; }
+      if (doubt) { doubt = false; return; }
       first ??= { mid, spread };
       if (step < levels.length - 1) { set(step + 1); save(); return; }
       done = true;
