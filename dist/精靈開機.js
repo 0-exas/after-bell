@@ -131,13 +131,14 @@
     const arrival=x>=6?.38+.021*(x-6+y-4):.075+.075*distance+.015*((x+2*y)%3);
     return [{x:x+.5,y:y+.5,index:y*8+x,arrival}];
   }));
-  function makeFrame(time){
+  // born 是重新整理的短版：不畫精靈飛行，只留光點、字符與方塊，字符也提早散完。
+  function makeFrame(time,born=false){
     const open=clamp((time-impact)/.58);
     const origin=project(finish).slice(0,2);
     const markOrigin=origin.map((v,i)=>v+(i?settings.markY:settings.markX)/50);
     const markScale=settings.markScale/100;
     const frame={time,open,markOrigin,markScale,pixelSize:settings.pixelSize,pixelBend:settings.pixelBend,
-      pixelFilter:settings.pixelFilter,cornerRadius:settings.pixelRadius/100,bloom:settings.bloom,color:settings.bloomColor,points:[],sprites:[]};
+      pixelFilter:settings.pixelFilter&&!born,cornerRadius:settings.pixelRadius/100,bloom:settings.bloom,color:settings.bloomColor,points:[],sprites:[]};
     const short=Math.min(canvas.clientWidth,canvas.clientHeight);
     const dot=(p,size,alpha,color,symbol=-1)=>frame.points.push(...p,size,alpha,symbol,...color);
     const age=time-impact;
@@ -146,7 +147,7 @@
       for(const cell of cells)frame.growth[cell.index]=smooth((age-cell.arrival)/.115);
     }
     const glowEnd=Math.min(settings.lightLength,.58);
-    if(!settings.pixelFilter&&age<glowEnd){
+    if(!born&&!settings.pixelFilter&&age<glowEnd){
       const tint=[1,3,5].map(i=>parseInt(settings.bloomColor.slice(i,i+2),16)/255);
       const head=Math.min(time,impact);
       const tailFade=glowEnd<settings.lightLength?1-smooth(age/glowEnd):1;
@@ -166,9 +167,12 @@
     }
     if(age>-.24&&age<.6){
       const pulse=age<0?smooth(1+age/.24):1-smooth(age/.6);
-      dot(origin,short*(.08+.22*pulse),.55*pulse*settings.bloom,[.72,.87,1]);
+      // 短版沒有精靈的藍光蓋著，光點自己帶藍、收小一點，才不像灰霧。
+      if(born){dot(origin,short*(.05+.15*pulse),.62*pulse*settings.bloom,[.16,.32,1]);dot(origin,short*(.012+.045*pulse),.8*pulse*settings.bloom,[.62,.8,1]);}
+      else dot(origin,short*(.08+.22*pulse),.55*pulse*settings.bloom,[.72,.87,1]);
     }
     if(age>-.38&&age<1.13){
+      const dusk=born?1-smooth((age-.46)/.28):1;
       const w=canvas.clientWidth,h=canvas.clientHeight;
       const cell=Math.min(w*.065,h*.052)*markScale;
       const tint=[1,3,5].map(i=>parseInt(settings.bloomColor.slice(i,i+2),16)/255);
@@ -178,7 +182,7 @@
         const to=[markOrigin[0]+2*(x-4)*cell/w,markOrigin[1]+2*(y-3)*cell/h];
         const join=smooth((age-launch)/.45);
         const fade=smooth((age-launch)/.11)*(1-smooth((age-arrival)/.11));
-        dot(mix(from,to,join),Math.max(2,short*(.006+i%5*.0013)),fade*.85,tint,(i*11)%16);
+        dot(mix(from,to,join),Math.max(2,short*(.006+i%5*.0013)),fade*dusk*.85,tint,(i*11)%16);
         // Each arrival sheds three motes into the same light as the opening.
         for(let n=0;n<3;n++){
           const life=(age-arrival+.11-n*.036)/.62;
@@ -187,7 +191,7 @@
           const radius=cell*(.16+(1.4+(i%5)*.29)*life);
           const pos=[to[0]+2*Math.cos(angle+life*.33)*radius/w,to[1]+2*(Math.sin(angle)*radius-cell*.65*life*life)/h];
           const light=Math.sin(Math.PI*life)*(1-life)*settings.bloom;
-          dot(pos,Math.max(2.4,cell*(.16+.10*(n%2))),light*1.7,tint);
+          dot(pos,Math.max(2.4,cell*(.16+.10*(n%2))),light*dusk*1.7,tint);
         }
       });
     }
@@ -202,32 +206,45 @@
     const arc=(start,span)=>{const u=clamp((phase-start)/span);return 4*u*(1-u);};
     return .62*arc(0,.42)+.30*arc(.48,.30);
   }
-  // 重新整理：不再等精靈飛來。小方塊俐落地長成 s.，光隨後亮起，頁首準備好就穿過去。還沒好時句點一邊跳一邊等，落地才走。
-  // 這時主程式正忙著讀大檔，方塊與亮起交給瀏覽器自己播（CSS），才不會頓。holdTime 從負值起算，0 起句點開始跳。
-  const LIT=.52;
-  let seed=null,grown=false,lit=false;
+  // 重新整理：不等精靈飛來，直接從光裡長出 s.。頁首準備好就穿過去，還沒好時句點一邊跳一邊等，落地才走。
+  // 這時主程式正忙著讀大檔，即時畫會頓。所以一上場先用同一支畫法把這一小段畫成連續小圖，交給瀏覽器自己播，
+  // 播完停在最後一格，等主程式畫好完全相同的一格再換手。
+  const BORN=[-.2,.80],SHOTS=40,PLAY=800,COLS=8;
+  let reel=null;
   const awake=()=>document.documentElement.classList.remove('waking');
-  function plant(){
-    if(!Home.back||motion.matches)return;
+  function shoot(){
     stage.hidden=false;
-    const w=canvas.clientWidth,h=canvas.clientHeight,{markOrigin:[x,y],markScale}=makeFrame(standing);
-    const cell=Math.min(w*.065,h*.052)*markScale,has=(x,y)=>cells.some(c=>c.x===x&&c.y===y);
-    seed=document.createElement('div');seed.className='spirit-seed';seed.setAttribute('aria-hidden','true');
-    seed.style.cssText=`left:${w*(1+x)/2-4*cell}px;top:${h*(1+y)/2-3*cell}px;--cell:${cell}px`;
-    let last=null,end=0;
-    for(const {x,y,arrival} of cells){
-      const tile=document.createElement('i'),at=arrival*.8,r=(i,j)=>has(x+i,y)||has(x,y+j)?0:settings.pixelRadius+'%';
-      tile.style.cssText=`left:${(x-.5)*cell}px;top:${(y-.5)*cell}px;border-radius:${r(-1,-1)} ${r(1,-1)} ${r(1,1)} ${r(-1,1)};animation-delay:${at.toFixed(3)}s`;
-      if(at>=end){end=at;last=tile;}
-      seed.append(tile);
+    const w=canvas.clientWidth,h=canvas.clientHeight,full=Math.min(devicePixelRatio||1,1.6),soft=Math.min(full,Math.sqrt(6e4/(w*h)));
+    const {markOrigin:[x,y],markScale}=makeFrame(standing),cell=Math.min(w*.065,h*.052)*markScale;
+    // 光鋪滿全畫面，本來就柔，小張放大即可。s. 本體另外用原解析度，邊緣羽化疊上去。
+    const left=Math.max(0,Math.round((w*(1+x)/2-7.5*cell)*full)),top=Math.max(0,Math.round((h*(1+y)/2-6*cell)*full));
+    const wide=Math.min(Math.round(w*full)-left,Math.round(15*cell*full)),tall=Math.min(Math.round(h*full)-top,Math.round(12*cell*full));
+    const layers=[{dpr:soft,box:[0,0,Math.round(w*soft),Math.round(h*soft)],place:[0,0,w,h]},
+      {dpr:full,clip:true,box:[left,top,wide,tall],place:[left,top,wide,tall].map(v=>v/full)}];
+    reel=document.createElement('div');reel.className='spirit-reel';reel.setAttribute('aria-hidden','true');
+    const plays=[];
+    for(const {dpr,clip,box:[bx,by,bw,bh],place:[px,py,pw,ph]} of layers){
+      const frame=document.createElement('div'),strip=document.createElement('canvas'),rows=Math.ceil(SHOTS/COLS);
+      frame.style.cssText=`left:${px}px;top:${py}px;width:${pw}px;height:${ph}px`;if(clip)frame.className='sharp';
+      strip.width=bw*COLS;strip.height=bh*rows;strip.style.cssText=`width:${pw*COLS}px;height:${ph*rows}px`;
+      const ink=strip.getContext('2d',{alpha:false}),steps=[];
+      for(let i=0;i<SHOTS;i++){
+        const age=BORN[0]+(BORN[1]-BORN[0])*i/(SHOTS-1),shot=makeFrame(impact+age,true),cx=i%COLS,cy=Math.floor(i/COLS);
+        render(Object.assign(shot,{transition:Home.transition,window:1,hop:0,shimmer:standing-BORN[1]+age,passage:0,dpr,clip:clip&&[bx,by,bw,bh]}));
+        ink.drawImage(canvas,bx,by,bw,bh,cx*bw,cy*bh,bw,bh);
+        steps.push({offset:i/SHOTS,transform:`translate(${-cx*pw}px,${-cy*ph}px)`,easing:'steps(1,end)'});
+      }
+      steps.push({...steps.at(-1),offset:1});
+      frame.append(strip);reel.append(frame);plays.push([strip,steps]);
     }
-    last.addEventListener('animationend',()=>{grown=true;});setTimeout(()=>{grown=true;},1600);
-    stage.prepend(seed);
+    stage.append(reel);
+    const runs=plays.map(([strip,steps])=>strip.animate(steps,{duration:PLAY,fill:'both'}));
+    reel.animate([{opacity:0},{opacity:1}],{duration:140,easing:'ease-out'});
+    Promise.all(runs.map(run=>run.finished)).then(()=>{if(reel)reel.done=true;},()=>{});
   }
-  function light(){lit=true;canvas.classList.add('lit');}
-  function clearSeed(){seed?.remove();seed=null;}
+  function unreel(){reel?.remove();reel=null;}
   const back=Home.back,standing=impact+1.2,beat=2.05;
-  const rested=()=>holdTime<0?holdTime>-.08:holdTime%beat<.02||holdTime%beat>.8;
+  const rested=()=>holdTime<0?holdTime>-.04:holdTime%beat<.02||holdTime%beat>.8;
   const arrived=()=>back?Home.greetedAt>0&&performance.now()-Home.greetedAt>150&&rested():holdTime>=Home.config().hold;
   function landing(seconds){
     if(back)return doubleHop(seconds%beat);
@@ -252,6 +269,11 @@
   function queue(){if(!flying&&(playing||(time===duration&&!editing&&!motion.matches))&&active&&!request&&!document.hidden)request=requestAnimationFrame(tick);}
   function tick(now){
     request=0;
+    if(reel){
+      previous=now;
+      if(reel.done){draw();unreel();}
+      queue();return;
+    }
     if(previous!==null){const dt=(now-previous)/1000;if(playing){
         const step=Math.min(.08,dt)*settings.openingSpeed;
         if(loading){
@@ -259,9 +281,7 @@
           if(Home.progress===1&&time>=impact)loading=false;
         }else time+=automatic&&time>=formed?Math.min(.08,dt):step;
       }else idle+=dt;
-      if(seed&&!lit){if(grown)light();}
-      else if(automatic&&time>=formed&&!loading)holdTime+=Math.min(holdTime<0?.42:.1,dt);
-      if(seed&&holdTime>-.09)clearSeed();
+      if(automatic&&time>=formed&&!loading)holdTime+=Math.min(.1,dt);
     }
     previous=now;
     if(time>=duration){
@@ -279,7 +299,7 @@
   }
   function start(withEditor=false){
     if(!render)return;
-    automatic=!withEditor;holdTime=seed?-LIT:0;legacyFlight=false;
+    automatic=!withEditor;holdTime=reel?-.14:0;legacyFlight=false;
     if(Home.progress===1)loading=false;
     active=true;stage.hidden=false;awake();dock.inert=true;dock.hidden=true;
     editing=withEditor;hooks.start?.();
@@ -288,7 +308,7 @@
   }
   function leave(){
     if(!active)return;
-    automatic=false;clearSeed();
+    automatic=false;unreel();
     flying=false;passage=0;held=-1;stage.classList.remove('in-flight');
     active=false;playing=false;cancelAnimationFrame(request);request=0;previous=null;
     stage.hidden=true;editing=false;dock.inert=false;dock.hidden=false;hooks.leave?.();
@@ -335,13 +355,13 @@
   async function prepare(){
     try{const painter=window.createSpiritRenderer(canvas,null,emitters,impact);await painter.ready();render=painter;}
     catch(error){console.warn('精靈開機無法啟動',error);stage.hidden=true;awake();meadow.release();return;}
+    if(back&&!motion.matches)try{shoot();}catch(error){console.warn('重整的成形無法預先畫好',error);unreel();}
     start();
     if(motion.matches){seek(back?standing:0,false);if(Home.progress===1)settle();}
   }
   canvas.addEventListener('webglcontextrestored',prepare);
   if(meadow && !$('meadow').hidden){
     meadow.hold(.68);
-    plant();
     prepare();
   }else awake();
 })();

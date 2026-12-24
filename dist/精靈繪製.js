@@ -390,10 +390,12 @@ window.createSpiritRenderer = function (canvas, atlas, emitters, impact) {
   const pixelTrail=emitters&&window.createIntroPixelTrail(gl,program);
   function render(frame){
     bind();
-    const dpr=Math.min(devicePixelRatio||1,1.6),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+    // dpr 與 clip 給重整的成形用：先畫小張的光，再只畫 s. 那一塊。
+    const dpr=frame.dpr||Math.min(devicePixelRatio||1,1.6),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     if(frame.open>0)updateMark(frame.cornerRadius);
     gl.viewport(0,0,w,h);gl.disable(gl.BLEND);
+    if(frame.clip){const [x,y,cw,ch]=frame.clip;gl.enable(gl.SCISSOR_TEST);gl.scissor(x,h-y-ch,cw,ch);}
     gl.bindVertexArray(null);gl.useProgram(scene.p);
     gl.uniform2fv(scene.u.origin,frame.markOrigin);gl.uniform2f(scene.u.size,w,h);gl.uniform1f(scene.u.cell,Math.min(w*.065,h*.052)*frame.markScale);
     gl.uniform1f(scene.u.hop,frame.hop||0);gl.uniform1f(scene.u.shimmer,frame.shimmer||0);gl.uniform1f(scene.u.passage,frame.passage||0);gl.uniform1f(scene.u.window,frame.window||0);
@@ -425,6 +427,7 @@ window.createSpiritRenderer = function (canvas, atlas, emitters, impact) {
     }
     gl.bindVertexArray(null);
     window.SceneLens?.apply(gl);
+    if(frame.clip)gl.disable(gl.SCISSOR_TEST);
   }
   render.ready=()=>Home.linked(gl,[...programs.map(made=>made.p),window.SceneLens?.prime(gl)].filter(Boolean)).then(bind);
   return render;
