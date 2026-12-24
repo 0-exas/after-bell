@@ -38,7 +38,7 @@ window.createSpiritRenderer = function (canvas, atlas, emitters, impact) {
   `,`
     uniform vec2 size, origin;
     uniform vec3 glowColor;
-    uniform float cell, opening, time, bloom, hop, shimmer, passage, corner, inkPrism;
+    uniform float cell, opening, time, bloom, hop, shimmer, passage, corner, inkPrism, window;
     uniform int exitMode;
     uniform sampler2D field;
     out vec4 frag;
@@ -208,7 +208,9 @@ window.createSpiritRenderer = function (canvas, atlas, emitters, impact) {
       if(exitMode==5){
         float line=max(.0001,aa*max(.01,1.-push));
         float ink=1.-smoothstep(-line,line,front);
-        frag=vec4(mix(dark+emission,coatedInk(g,front,push),ink),1.);
+        // 重新整理時 s. 是一扇窗：靠近的同時字面褪成透明，從字裡看見頁首。
+        float see=ink*window*smoothstep(.02,.46,passage);
+        frag=vec4(mix(dark+emission,coatedInk(g,front,push),ink)*(1.-see),1.-see);
         return;
       }
       vec3 col=dark*(1.-hole)+wall*radiance*.46+emission;
@@ -385,7 +387,7 @@ window.createSpiritRenderer = function (canvas, atlas, emitters, impact) {
     gl.viewport(0,0,w,h);gl.disable(gl.BLEND);
     gl.bindVertexArray(null);gl.useProgram(scene.p);
     gl.uniform2fv(scene.u.origin,frame.markOrigin);gl.uniform2f(scene.u.size,w,h);gl.uniform1f(scene.u.cell,Math.min(w*.065,h*.052)*frame.markScale);
-    gl.uniform1f(scene.u.hop,frame.hop||0);gl.uniform1f(scene.u.shimmer,frame.shimmer||0);gl.uniform1f(scene.u.passage,frame.passage||0);
+    gl.uniform1f(scene.u.hop,frame.hop||0);gl.uniform1f(scene.u.shimmer,frame.shimmer||0);gl.uniform1f(scene.u.passage,frame.passage||0);gl.uniform1f(scene.u.window,frame.window||0);
     gl.uniform1f(scene.u.corner,frame.cornerRadius||0);
     gl.uniform1f(scene.u.inkPrism,window.Home?.config().inkPrism??0);
     gl.uniform1i(scene.u.exitMode,frame.legacyFlight?0:['push','crt','tiles','flip','dot','signal'].indexOf(frame.transition));

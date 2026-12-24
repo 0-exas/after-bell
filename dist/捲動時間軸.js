@@ -177,7 +177,7 @@ let sized=innerWidth+'/'+innerHeight;
 addEventListener('resize',()=>{
   // 手機網址列收合時尺寸不變（畫質.js），不重排也不拉動捲動位置，滑動的慣性才不會斷。
   const key=innerWidth+'/'+innerHeight,same=key===sized;sized=key;
-  if(!active||window.Quality?.light&&same)return;
+  if(!active||window.Quality?.phone&&same)return;
   if(!editing){
     HomeScroll.layout();
     // 目錄收起時選片就是頁底。視窗變高仍要留在同一盒，不能退回充能段。
@@ -330,8 +330,12 @@ function draw(view,now,reveal){
   }
   // 先確定本幀出字光心，讓亮點牆與模型讀同一刻的光。
   Home.backdrop(now,wallTime,reveal*(view?.archive??0),view);
-  if(reveal>0&&view&&window.MeadowActor&&!actor.hidden&&!loadFailed)
-    window.MeadowActor.draw(view,pose,now,{intro,release,pullback,pullTime,scanSeconds});
+  if(reveal>0&&view&&window.MeadowActor&&!actor.hidden&&!loadFailed){
+    // 重新整理進場時，金蝶等畫面真的打開才起飛。
+    const early=()=>Home.back&&!window.SpiritFilm?.passing;
+    Home.greet(at=>window.MeadowActor.draw(view,pose,at,{intro,release:.55,pullback:1,pullTime:1,scanSeconds:0}));
+    window.MeadowActor.draw(view,pose,now,{intro,release:early()?Math.min(.55,release):release,pullback,pullTime,scanSeconds});
+  }
   window.PowerHint?.frame(now,scanSeconds,{segment:editing?segment:'',release});
   if(editing)signal('scorepaint');
 }

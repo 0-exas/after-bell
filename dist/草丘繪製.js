@@ -275,10 +275,11 @@ function createLandscape(canvas,background=false){
   const probePixels=new Uint8Array(128*64*4);let probeKey='',probeRevision=0;
   const shadePixels=new Uint8Array(256*256*4);
   let shadeRevision=0,shadeAsked=false;
-  // 準備期間讀回顏色不等顯示卡，資料到了再用。開始瀏覽後照舊當場讀，手機一律不等，免得每半秒頓一下。
+  // 讀回顏色一律不等顯示卡，資料到了再用。當場等的話，內建顯示卡每次會停 0.06～0.15 秒。
+  // 減少動態時畫面不會一直重畫，等不到下一格，才當場讀。
   let inbox=[];
   function readBack(width,height,out,arrived){
-    if(!(window.Home?.progress<1)&&!window.Quality?.light){
+    if(!(window.Home?.progress<1)&&matchMedia('(prefers-reduced-motion: reduce)').matches&&!window.Quality?.light){
       inbox=inbox.filter(job=>job.out!==out);
       gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,out);arrived();return;
     }

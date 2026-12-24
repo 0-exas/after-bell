@@ -202,7 +202,11 @@
     const arc=(start,span)=>{const u=clamp((phase-start)/span);return 4*u*(1-u);};
     return .62*arc(0,.42)+.30*arc(.48,.30);
   }
+  // 重新整理：s. 已經成形，句點一邊跳一邊等頁首準備好，落地的那一刻穿過去。
+  const back=Home.back,standing=impact+1.2,beat=2.05;
+  const arrived=()=>back?Home.greetedAt>0&&performance.now()-Home.greetedAt>150&&holdTime%beat>.8:holdTime>=Home.config().hold;
   function landing(seconds){
+    if(back)return doubleHop(seconds%beat);
     const hold=Home.config().hold,span=Math.min(.78,hold);
     if(!span||seconds>=hold)return 0;
     return doubleHop(.78*(seconds-hold+span)/span);
@@ -215,7 +219,7 @@
     const visual=time+idle;
     const hop=motion.matches?0:!legacyFlight&&['signal','dot'].includes(Home.transition)?landing(automatic?holdTime:visual-formed):hopping(visual);
     const frame=makeFrame(time);
-    Object.assign(frame,{transition:Home.transition,hop,shimmer:motion.matches?0:visual,passage,legacyFlight});
+    Object.assign(frame,{transition:Home.transition,window:back?1:0,hop,shimmer:motion.matches?0:visual,passage,legacyFlight});
     render(frame);hooks.frame?.();
     if(!flying&&held!==time&&time>=impact-.30){
       held=time;meadow.hold(.68+.26*clamp((time-impact)/(duration-impact)),smooth((time-impact+.30)/.88));
@@ -239,7 +243,7 @@
       else {time=duration;playing=false;}
     }
     draw();
-    if(automatic&&!editing&&!loading&&time>=formed&&holdTime>=Home.config().hold){enter();return;}
+    if(automatic&&!editing&&!loading&&time>=formed&&arrived()){enter();return;}
     queue();
   }
   function seek(t,run){
@@ -253,7 +257,8 @@
     if(Home.progress===1)loading=false;
     active=true;stage.hidden=false;dock.inert=true;dock.hidden=true;
     editing=withEditor;hooks.start?.();
-    seek(withEditor?1:0,!withEditor);
+    if(back&&!withEditor)loading=false;
+    seek(withEditor?1:back?standing:0,!withEditor);
   }
   function leave(){
     if(!active)return;
@@ -294,7 +299,7 @@
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();leave();render=null;});
   const film=window.SpiritFilm={canvas,fields,settings,defaults,baseColor,flatHeights,paths,lengths,duration,impact,formed,hooks,loop:false,
     makeFrame,position,project,at,flight,landing,save,draw,seek,start,leave,enter,
-    get render(){return render;},get active(){return active;},get playing(){return playing;},get time(){return time;},
+    get render(){return render;},get active(){return active;},get passing(){return flying||!active;},get playing(){return playing;},get time(){return time;},
     get editing(){return editing;},set editing(on){editing=on;previous=null;draw();queue();}};
   async function prepare(){
     try{const painter=window.createSpiritRenderer(canvas,null,emitters,impact);await painter.ready();render=painter;}

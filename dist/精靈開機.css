@@ -9,4 +9,4 @@
 .spirit-actions button { padding:8px 14px; pointer-events:auto; font-size:13px!important; background:linear-gradient(155deg,#354052da,#101726eb)!important; box-shadow:inset 0 1px #ffffff24,0 3px 15px #0005; }
 .spirit-actions span { color:#b9dbfc; }
 #spirit-stage :focus-visible { outline:2px solid #a5ddff; outline-offset:2px; }
-#spirit-stage.in-flight .spirit-actions { display:none; }
+#spirit-stage.in-flight .spirit-actions, .returning #load-panel, .returning .spirit-actions { display:none; }

@@ -8,6 +8,13 @@ const portal=new URLSearchParams(location.search).get('portal');
 const transition=['crt','tiles','flip','dot'].includes(portal)?portal:'signal';
 const showHills=new URLSearchParams(location.search).has('xp');
 const scanPreview=new URLSearchParams(location.search).has('scan');
+// 這個分頁已經載入過一次，重新整理就不再播片頭和開機：停在 s.，準備好直接穿進已開機的頁首。
+// 記在 sessionStorage，關掉分頁就忘記，下次開新分頁照常從頭播。後台與檢測網址一律從頭播。
+const SEEN='after-bell-seen';
+let back=false,greetedAt=0,ushering=false;
+try{back=!/[?&](studio|goto|perf|marks|portal|scan|xp|check)\b/.test(location.search)&&sessionStorage.getItem(SEEN)==='1';}catch{}
+document.documentElement.classList.toggle('returning',back);
+addEventListener('homeprepared',()=>{try{sessionStorage.setItem(SEEN,'1');}catch{}},{once:true});
 const windowCanvas=document.createElement('canvas');
 windowCanvas.width=384;windowCanvas.height=288;
 const appearance=window.MeadowStoryboard.appearance||{};
@@ -236,7 +243,10 @@ const groups={
     ['hintRim','外圈亮度',.42,0,1,.02,' ×'],
     ['hintLine','線條粗細',2,.5,6,.1,' px'],
     ['hintRough','不規則',1,0,2,.05,' ×'],
-    ['hintSize','圈的大小',1,.5,1.6,.05,' ×']
+    ['hintSize','圈的大小',1,.5,1.6,.05,' ×'],
+    ['hintWord','「開機」大小',2,1,4,.1,' px'],
+    ['hintWordX','「開機」左右',1.5,0,8,.1,' 鍵'],
+    ['hintWordY','「開機」上下',0,-6,8,.1,' 鍵']
   ],
   scan:[
     ['scan','掃描起點',26,10,55,1,'%'],
@@ -300,7 +310,7 @@ const config=()=>window.MeadowScore.document.opening;
 const optics=()=>{
   const cfg=config();
   if(document.documentElement.classList.contains('noon'))return {...cfg,split:0,defocus:0};
-  const near=Quality.light&&!MeadowScore.entryMode?ease((MeadowScore.time-80)/5):0;
+  const near=Quality.phone&&!MeadowScore.entryMode?ease((MeadowScore.time-80)/5):0;
   if(!near)return cfg;
   if(near!==crisp.near||cfg!==crisp.from)crisp={near,from:cfg,cfg:{...cfg,defocus:cfg.defocus*(1-near)}};
   return crisp.cfg;
@@ -312,10 +322,11 @@ function passage(seconds){
   const approach=t**config().accel;
   return 1.06*(1-(1-approach)**1.65);
 }
-const travel=()=>config().pass+(transition==='signal'?config().pull:0);
+const travel=()=>config().pass+(transition==='signal'&&!back?config().pull:0);
 // 趁字形仍覆滿畫面先移鏡。時間尺和實播共用這一小段重疊。
 const pullLead=()=>Math.min(.14,config().pull*.12,config().pass*.14);
 function pullProgress(seconds){
+  if(back)return 1; // 重新整理時 s. 後面就是頁首，沒有從螢幕拉遠這一段
   const lead=pullLead();
   return clamp((seconds-config().pass+lead)/(config().pull+lead));
 }
@@ -332,6 +343,7 @@ function homeFrame(settled,awake,dt,editing,segment,seek,pull){
   const cfg=config();
   if(editing)release=segment==='wake'?seek:segment==='scroll'?1:0;
   else if(!awake)release=0;
+  else if(back)release=1;
   else release=reduced.matches?1:clamp(release+dt/cfg.wakeTime);
   canWake=settled&&!editing&&!awake&&!failed;
   arrival=pull===null?1:ease((pull-.69)/.29);
@@ -463,6 +475,23 @@ function lampLevel(progress){
   // 僅供實體化以後的電源材質，待機亮度由同一條掃光時間尺控制。
   return progress>0 ? .20+1.3*Math.exp(-progress*46) : 0;
 }
+// 重新整理後，趁 s. 還蓋著畫面時把電腦直接帶到開機完的樣子。draw 是畫一格電腦，用過去幾秒的時刻連畫幾格，抬頭的動作就跑完了。
+function greet(draw){
+  if(!back||greetedAt||percent<100||failed)return;
+  greetedAt=performance.now();
+  // 還沒有人碰過畫面，瀏覽器不准出聲。先不碰音效，等第一次點擊再備好，也不會補響一聲開機音。
+  const {unlock,context}=window.Music||{};
+  if(window.Music){Music.unlock=()=>{};Music.context=()=>{throw 0;};}
+  ushering=true;
+  try{window.MeadowActor?.wake();}finally{ushering=false;if(window.Music)Object.assign(Music,{unlock,context});}
+  for(let k=5;k>=0;k--)draw(greetedAt-k*900);
+  const touched=e=>{
+    window.MeadowActor?.prime?.();
+    if(e.type==='click')window.Tilt?.ask();
+  };
+  for(const type of ['pointerup','keydown'])addEventListener(type,touched,{once:true,capture:true});
+  addEventListener('click',touched,{once:true,capture:true});
+}
 document.body.classList.add('preparing');
 addEventListener('actorerror',fail);
 if(scanPreview){
@@ -484,7 +513,7 @@ wake.onclick=()=>{
 };
 window.Home={windowCanvas,backdrop,source,flash,lampLevel,groups,configure,config:optics,cover,passage,travel,pullback,transition,showHills,lamp,get release(){return release;},get keySize(){return keySize;},shared,settings,complete,linked,rehearse,prepare,homeFrame,light,
   pullProgress,pullSeconds,primeUI,get arrival(){return arrival;},
-  get failed(){return failed;},get progress(){return percent/100;},get canWake(){return canWake;},
+  get failed(){return failed;},get progress(){return percent/100;},get canWake(){return canWake||ushering;},back,greet,get greetedAt(){return greetedAt;},
   get warm(){return !failed&&tasks.has('frame')&&tasks.size===(tasks.has('wire')?3:1);},
   get compiling(){return tasks.has('compile');},
   get warmWire(){return tasks.has('wire');},

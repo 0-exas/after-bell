@@ -14,7 +14,6 @@
             !list.every(g => g && ['key','title','english','tag','edition','controls','origin','appeal'].every(k => typeof g[k] === 'string') && Number.isInteger(g.year))) return;
         this.games = list;
         await nextTick();
-        window.ScrollTrigger?.refresh();
       } catch { /* 靜態預覽或離線時繼續使用本機資料。 */ }
     },
     methods: {

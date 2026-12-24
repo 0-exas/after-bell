@@ -10,8 +10,8 @@ html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none}
 #score-stage{z-index:1}
 /* 手機：舞台固定用最大高度，網址列收合時不重新配置。底層的柔化看不出差別，拿掉省一次全螢幕模糊。 */
-.light :is(#meadow,#score-stage,#ending,#spirit-film){height:var(--tall,100%);bottom:auto}
-.light #liner{position:fixed}
+.phone :is(#meadow,#score-stage,#ending,#spirit-film){height:var(--tall,100%);bottom:auto}
+.phone #liner{position:fixed}
 .light #meadow#meadow#meadow{filter:none}
 .light:not(.noon) #neon-field{mix-blend-mode:normal}
 /* 提前準備開機疊層，避免初次合成時跳過柔光峰值。 */
@@ -108,6 +108,8 @@ body #score-next{right:var(--gutter)}
 
 /* 控制列在 main 外面，片頭覆蓋期間必須整組放到 main 後面。 */
 body:has(#spirit-stage:not([hidden])) .glass-dock[inert]{z-index:-1}
+/* 重新整理時從 s. 的字面看進頁首，控制列要一起在裡面。 */
+.returning body:has(#spirit-stage.in-flight) .glass-dock[inert]{z-index:3}
 .dark-start .glass-dock{opacity:calc(.85 * var(--arrival,1))}
 .dark-start .glass-dock[inert]{transition:none}
 .dark-start .glass-dock:is(:hover,:focus-within){opacity:1}

@@ -18,7 +18,7 @@ window.Tilt = (() => {
   const REFUSED = 'after-bell-tilt-refused'; // 只記「這次瀏覽拒絕過」，關掉分頁就忘記
   let raw = null, home = null, asked = null, listening = false, last = 0, scrolled = -1e9, gain = 1, pause = 0;
   const now = { x: 0, y: 0 }, held = { x: 0, y: 0 };
-  const supported = () => !!window.Quality?.light && !calm.matches && 'DeviceOrientationEvent' in window;
+  const supported = () => !!window.Quality?.phone && !calm.matches && 'DeviceOrientationEvent' in window;
 
   // 三個角度合成一個方向（四元數）。直拿、斜躺、平放都不會突然跳號。
   function attitude(a, b, g) {

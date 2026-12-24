@@ -109,7 +109,7 @@ class Room{
  }
  step(want,t){
   const {el}=this.deck,left=this.left=this.join-el.currentTime;
-  if(want)this.play();
+  if(want){if(!blocked)this.play()} // 被瀏覽器擋下就等下一次點擊（retry），馬上重試會無限循環，整頁卡住
   else if(this.playing&&this.level.goal===0&&!this.level.moving){this.stop();if(this!==home){this.fresh=true;this.live=false}}
   if(!el.paused&&this.join>MUSIC.loop){if(left<14)this.fill(this.other);if(left<=.004)this.turn()}
   const old=this.other;if(!old.el.paused&&old.fade.goal===0&&!old.fade.moving)old.el.pause();
@@ -153,7 +153,7 @@ function power(span){
  clearTimeout(hideTimer);
  if(audible()){
   if(mixer&&ctx.state!=='running')ctx.resume().catch(()=>{});
-  home.load('home');wantedAt=performance.now();
+  blocked=false;home.load('home');wantedAt=performance.now();
   master.to(MUSIC.volume,span);settle();
  }else{
   master.to(0,span);beat();
