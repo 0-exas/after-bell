@@ -1,6 +1,6 @@
-/* 玻璃控制列（聲音與主題）與按鈕的指向傾斜。 */
-.glass-dock {position:fixed;left:max(var(--gutter),env(safe-area-inset-left));bottom:max(var(--rail),env(safe-area-inset-bottom));
-  display:flex;align-items:center;padding:4px 12px;border-radius:26px;color:white;
+/* 玻璃控制列（聲音與主題）與按鈕的指向傾斜。和同一排的按鈕同高、同一條底線。 */
+.glass-dock {position:fixed;left:max(var(--gutter),env(safe-area-inset-left));bottom:calc(var(--rail) + 4px);
+  display:flex;align-items:center;padding:0 12px;border-radius:22px;color:white;
 }
 .glass-dock:not(:has(button:not([hidden]))) {display:none}
 .glass-dock button {width:58px;height:44px;display:grid;place-items:center;color:white;background:transparent;

@@ -83,7 +83,7 @@ html::-webkit-scrollbar{display:none}
 
 /* 英文大標的橫軸留給機身，操作與刊頭分置上下兩端。 */
 @media(min-aspect-ratio:17/10) and (min-width:721px){
-  .at-cover .glass-dock{top:3vh;right:var(--gutter);bottom:auto;left:auto}
+  .at-cover .glass-dock{top:calc(3vh + 4px);right:var(--gutter);bottom:auto;left:auto}
   .archive-no{grid-column:8/11;justify-self:end;padding-right:18px}
 
 }

@@ -58,8 +58,7 @@ body #score-next:is(:hover,:focus-visible),.acts>button:not(.milk):is(:hover,:fo
 
 /* 直幅手機：下緣那一排要同時放得下控制列和兩顆按鈕。 */
 @media(max-aspect-ratio:112/100){
-  /* 控制列和同一排的按鈕同高、同一條底線。 */
-  .glass-dock{padding:0 6px;bottom:calc(var(--rail) + 4px)}.glass-dock button{width:44px}
+  .glass-dock{padding:0 6px}.glass-dock button{width:44px}
   .acts{gap:8px}.acts>button{padding-inline:1.05em}.acts>.milk{padding-inline:1.2em}
   .steps{padding:0 2px}.steps button{min-width:40px;padding:0 .4em}
 }
