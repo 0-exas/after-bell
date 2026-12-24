@@ -488,7 +488,7 @@ window.Home={windowCanvas,backdrop,source,flash,lampLevel,groups,configure,confi
   get warm(){return !failed&&tasks.has('frame')&&tasks.size===(tasks.has('wire')?3:1);},
   get compiling(){return tasks.has('compile');},
   get warmWire(){return tasks.has('wire');},
-  snapshot(){return {meadow:this.meadow,spirits:this.spirits,grille:this.grille};}
+  snapshot(){const music=window.Music?.changes()||{};return {meadow:this.meadow,spirits:this.spirits,grille:this.grille,...(Object.keys(music).length?{music}:{})};}
 };
 addEventListener('DOMContentLoaded',prepare,{once:true});
 })();

@@ -89,7 +89,7 @@ function createAlbum(ctx,cases,low,ease){
    clearTimeout(hold);
    theatre.load(GameArchive.games[index].key);play.disabled=true;
    launchAt=Math.max(performance.now(),start+(low.matches?0:860));
-   document.body.classList.add('inserting');
+   document.body.classList.add('inserting');Music.scene('insert');
    info.hidden=true;loading.hidden=false;redraw();
  }
  let holdStart=0,ignoreClick=false;
