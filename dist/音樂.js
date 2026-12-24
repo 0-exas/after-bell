@@ -12,16 +12,18 @@ const MUSIC={
  over:.55,    // 遊戲結束時剩幾成
  found:.45,   // 找到典故時讓出幾成的位置給音效
  back:2,      // 返回選片時，首頁音樂幾秒回滿
- loop:3,      // 循環時，結尾和開頭重疊幾秒
+ loop:3,      // 首頁音樂循環時，結尾和開頭重疊幾秒
  // gain 是這首的音量倍數，tail 是檔案最後幾秒不要（通常是淡出後的空白）。工作室可以自動量。
+ // next 是放到第幾秒時從頭接下一輪，前一輪的尾音繼續響完。六首的 next 都對準拍子，
+ // 由 設計素材/遊戲音樂/處理音樂.py 算出。沒有 next 的就用 loop 交疊。
  tracks:{
   home:{file:'Soft_Interface.mp3',gain:1,tail:.5},
-  shaft:{file:'小朋友下樓梯.mp3',gain:1,tail:1},
-  gold:{file:'黃金礦工.mp3',gain:1,tail:1},
-  tower:{file:'冰塔跳躍.mp3',gain:1,tail:1},
-  mines:{file:'踩地雷.mp3',gain:1,tail:1},
-  volley:{file:'皮卡丘打排球.mp3',gain:1,tail:1},
-  dad:{file:'狂扁小朋友.mp3',gain:1,tail:1}
+  shaft:{file:'小朋友下樓梯.mp3',gain:1.48,tail:0,next:138.0},
+  gold:{file:'黃金礦工.mp3',gain:1.48,tail:0,next:127.06},
+  tower:{file:'冰塔跳躍.mp3',gain:1.48,tail:0,next:130.0},
+  mines:{file:'踩地雷.mp3',gain:1.48,tail:0,next:142.702},
+  volley:{file:'皮卡丘打排球.mp3',gain:1.48,tail:0,next:134.114},
+  dad:{file:'狂扁小朋友.mp3',gain:1.48,tail:0,next:135.652}
  }
 };
 const origin=JSON.parse(JSON.stringify(MUSIC));
@@ -79,6 +81,8 @@ class Room{
   this.deck=this.decks[0];
  }
  get track(){return MUSIC.tracks[this.key]}
+ // 放到第幾秒要接下一輪。
+ get join(){const {next,tail}=this.track;return next||this.deck.el.duration-tail-MUSIC.loop}
  get other(){return this.decks[this.deck===this.decks[0]?1:0]}
  get playing(){return this.decks.some(d=>!d.el.paused)}
  load(k){
@@ -101,13 +105,13 @@ class Room{
  turn(){
   const old=this.deck,next=this.other;this.fill(next);this.deck=next;
   if(next.el.currentTime)next.el.currentTime=0;
-  next.fade.to(0);next.fade.to(1,MUSIC.loop);old.fade.to(0,MUSIC.loop);this.play(next);
+  if(this.track.next)next.fade.to(1);else{next.fade.to(0);next.fade.to(1,MUSIC.loop);old.fade.to(0,MUSIC.loop)}this.play(next);
  }
  step(want,t){
-  const {el}=this.deck,left=el.duration-el.currentTime-this.track.tail-MUSIC.loop;
+  const {el}=this.deck,left=this.left=this.join-el.currentTime;
   if(want)this.play();
   else if(this.playing&&this.level.goal===0&&!this.level.moving){this.stop();if(this!==home){this.fresh=true;this.live=false}}
-  if(!el.paused&&el.duration>MUSIC.loop*2+this.track.tail){if(left<14)this.fill(this.other);if(left<=0)this.turn()}
+  if(!el.paused&&this.join>MUSIC.loop){if(left<14)this.fill(this.other);if(left<=.004)this.turn()}
   const old=this.other;if(!old.el.paused&&old.fade.goal===0&&!old.fade.moving)old.el.pause();
   if(!mixer)for(const d of this.decks)if(!d.el.paused)d.el.volume=clamp(master.now(t)*bus.now(t)*this.track.gain*this.level.now(t)*d.fade.now(t));
  }
@@ -139,7 +143,9 @@ function beat(){
  if(go||master.moving){
   if(go&&needed&&room&&!room.live&&!room.failed&&performance.now()-wantedAt>2500&&home.level.goal===0)return wantedAt-=1e6,settle(1.4);
   for(const r of rooms)if(r.key)r.step(go&&(r===home?r.level.goal>0:r===room&&needed),t);
-  timer=setTimeout(beat,!mixer&&(master.moving||bus.moving||rooms.some(r=>r.level.moving||r.decks.some(d=>d.fade.moving)))?25:200);
+  // 快到接點時改成剛好那一刻醒來，下一輪才會落在拍子上。
+  const near=Math.min(200,...rooms.filter(r=>r.playing&&r.left>0).map(r=>r.left*1000));
+  timer=setTimeout(beat,!mixer&&(master.moving||bus.moving||rooms.some(r=>r.level.moving||r.decks.some(d=>d.fade.moving)))?Math.min(25,near):near);
  }
 }
 function power(span){
@@ -189,6 +195,9 @@ window.Music={settings:MUSIC,context,unlock,retry,
  changes(){const o={};for(const k in MUSIC)if(k!=='tracks'&&MUSIC[k]!==origin[k])o[k]=MUSIC[k];for(const k in MUSIC.tracks)for(const n in MUSIC.tracks[k])if(MUSIC.tracks[k][n]!==origin.tracks[k][n])((o.tracks??={})[k]??={})[n]=MUSIC.tracks[k][n];return o},
  reset(){adopt(JSON.parse(JSON.stringify(origin)))},
  // 量好的響度換成倍數，向首頁那首看齊。end 是音樂真正結束的秒數，後面的空白不播。
- balance(list,aim){const base=list.find(([k])=>k==='home')?.[1].level??aim;for(const [k,m] of list)Object.assign(MUSIC.tracks[k],{gain:k==='home'?1:+clampGain(10**((base-m.level)/20)).toFixed(2),tail:+Math.max(0,m.duration-m.end-MUSIC.loop).toFixed(1)})}
+ balance(list,aim){const base=list.find(([k])=>k==='home')?.[1].level??aim;for(const [k,m] of list){
+  const t=MUSIC.tracks[k],kept=t.next>0&&t.next<m.duration&&m.duration-t.next<8; // 換了別的音檔，原本對好的接點就不適用
+  t.gain=k==='home'?1:+clampGain(10**((base-m.level)/20)).toFixed(2);if(kept)continue;
+  if(t.next)t.next=0;t.tail=+Math.max(0,m.duration-m.end-MUSIC.loop).toFixed(1)}}
 };
 })();

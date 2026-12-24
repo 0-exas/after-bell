@@ -45,7 +45,7 @@ npm start --prefix server
 
 ## 素材與授權
 
-- 背景音樂（首頁的 Soft Interface 與六款遊戲各一首）由作者以 Google Gemini 生成，六款光碟封面插圖以 AI 生成。
+- 背景音樂（首頁的 Soft Interface 與六款遊戲各一首）由作者以 Google Gemini 生成，遊戲音樂另經剪接與調音，六款光碟封面插圖以 AI 生成。
 - [Three.js](https://threejs.org/)（MIT）、[Vue](https://vuejs.org/)（MIT）、[GSAP](https://gsap.com/)（GSAP Standard License）、[React Bits](https://reactbits.dev/)（MIT＋Commons Clause）。
 - 踩地雷規則引擎出自 [1cto/minesweeper](https://github.com/1cto/minesweeper)（MIT）。`dist/遊戲/下樓梯` 收錄 [iPel/NS-SHAFT](https://github.com/iPel/NS-SHAFT)（Apache-2.0）。
 - 字型 Chiron GoRound TC、Chiron Hei HK、Rubik、Instrument Serif 等採 SIL OFL 1.1。
