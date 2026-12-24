@@ -11,7 +11,7 @@ const PHONE = {
 window.Quality = (() => {
   const query = new URLSearchParams(location.search), ask = query.get('light');
   const light = ask === null ? matchMedia('(pointer: coarse)').matches : ask !== '0';
-  const q = { ...PHONE, light, version: 216 };
+  const q = { ...PHONE, light, version: 217 };
   // 手機實測面板 ?check=1，見 dist/手機檢測.js。逐項診斷 ?check=2，見 dist/手機診斷.js。
   if (query.has('check')) document.head.append(Object.assign(document.createElement('script'), { src: query.get('check') === '2' ? 'dist/手機診斷.js' : 'dist/手機檢測.js' }));
   if (!light) return Object.assign(q, { density: 2, wall: 1.25, wallGap: 20, wallRest: 36, glide: 0 });
@@ -22,11 +22,15 @@ window.Quality = (() => {
   if (real) {
     const seen = () => real.call(window), ruler = document.createElement('div');
     ruler.style.cssText = 'position:fixed;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none';
-    // short 是網址列展開時看得到的高度，頁首的電腦與文字都照它排，才不會隨網址列收放而錯開。
-    let width = 0, tall = 0, short = 0;
+    // short 是頁首看得到的高度，電腦與文字都照它排。只在捲到最頂、高度停穩後才採用，
+    // 載入途中短暫變矮、捲動時網址列收放、兩指放大都不算數。換值時滑過去，不瞬間跳。
+    let width = 0, tall = 0, short = 0, aim = 0, held = 0, since = 0, eased = 0;
     const measure = () => {
       if (innerWidth !== width) { width = innerWidth; tall = short = 0; }
-      short = Math.min(short || 1e9, seen());
+      const t = performance.now(), s = seen();
+      if (!short) short = aim = s;
+      if (s !== held) { held = s; since = t; }
+      else if (t - since > 400 && scrollY < 2 && !(visualViewport?.scale > 1.01)) aim = s;
       const next = Math.max(tall, seen(), ruler.isConnected ? ruler.offsetHeight : 0);
       if (next !== tall) { tall = next; document.documentElement.style.setProperty('--tall', tall + 'px'); }
       return tall;
@@ -39,7 +43,11 @@ window.Quality = (() => {
     const known = () => { const t = performance.now(); if (t - checked > 250) { checked = t; measure(); } return tall; };
     Object.defineProperty(window, 'innerHeight', { configurable: true, get: known });
     Object.defineProperty(q, 'seen', { get: seen });
-    Object.defineProperty(q, 'short', { get: () => (known(), short) });
+    Object.defineProperty(q, 'short', { get: () => {
+      known();
+      const t = performance.now(), gap = (short - aim) * Math.exp((eased - t) / 130); eased = t;
+      return short = Math.abs(gap) < .5 ? aim : aim + gap;
+    } });
   }
   // 電腦螢幕裡的草丘改播預先畫好的循環。還沒載入好之前照舊即時畫。
   const script = document.createElement('script');

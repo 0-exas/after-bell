@@ -110,7 +110,8 @@
    if(cam!==camera)return;
    plates?.sync();
    // 手機的影子每兩格更新一次。遊戲用同一個繪製器，畫完在 after 還原。
-   if(light){renderer.shadowMap.autoUpdate=shade=!shade;renderer.reuseOpaque=shade}
+   // 頁首的螢幕轉頭、選片前的電腦轉動，影子慢一格就會整片一明一暗，這兩段每格更新。
+   if(light){shade=!shade;renderer.shadowMap.autoUpdate=shade||t<=4||page>80&&page<88;renderer.reuseOpaque=shade}
    studio.light(LightInk.value?1:ease(STUDIO.enter[0],STUDIO.enter[1],t));
    const E=(a,b)=>ease(a,b,t);
    if(t>=9)for(const o of scene.children)if(o.isInstancedMesh&&wings.includes(o.geometry)&&o.material.uniforms?.energy)o.visible=false;

@@ -356,10 +356,19 @@ const POSTER={
   away:95,       // 離電腦幾公分，越近前後大小差越多
   span:104,      // 畫面寬度裝進幾公分，越小電腦越大、兩側出畫面越多
   x:.5,y:.5,     // 電腦中心落在哪裡。x 是畫面寬度的幾成，y 是刊頭到大標之間的幾成
+  clear:16,      // 電腦最高點離導覽列至少幾像素，轉到底、漂到最高時也算
   title:.88      // 大標佔畫面寬度的幾成
 };
 const issue=mast.querySelector('.issue');
 const HUB=[3,20,14],UNIT=.0478; // 電腦中心（公分）與一公分等於場景的幾公尺
+// 螢幕漂到最高時的頂端，滑鼠與鍵盤漂到最低時的底端（公分，實測頂點位置）。
+const HIGH=[[6,59,8],[9,58.5,1]],LOW=[[30,4,54],[-3.5,-2.5,41.5]];
+// 鏡頭繞到 a、b 這個角度時，瞄準點要落在哪個範圍，最高點才不碰導覽列、最低點才不碰大標。
+function aimRange(a,b,high,ceil,floor){
+  const [sa,ca,sb,cb]=[Math.sin(a),Math.cos(a),Math.sin(b),Math.cos(b)];
+  const rise=p=>{const [x,y,z]=p.map((v,i)=>v-HUB[i]);return Math.atan((y*cb-(x*sa+z*ca)*sb)/(POSTER.away-(x*sa+z*ca)*cb-y*sb));};
+  return [Math.atan(floor*high)-Math.min(...LOW.map(rise)),Math.atan(ceil*high)-Math.max(...HIGH.map(rise))];
+}
 // lean 是手機傾斜（傾斜.js），讓鏡頭繞著同一個中心多轉一點，電腦仍留在原位。
 function poster(lean){
   const w=innerWidth,h=innerHeight,see=Quality.short??h,P=POSTER,rad=Math.PI/180,{cameraX,cameraZ,cameraHeight,tilt,pan,fov}=MeadowScore.settings;
@@ -368,12 +377,16 @@ function poster(lean){
   const rail=Math.max(18,Math.min(54,see*.04)),text=see-rail-52-16-76,line=text-8-.098*w;
   const top=Math.max(22,Math.min(60,see*.045))+44,bottom=line-.098*w,cx=2*P.x-1,cy=1-2*(top+(bottom-top)*P.y)/h;
   // 矮螢幕放不下時整組縮小，讓刊頭與大標都不被蓋到。
-  const room=(bottom-top)/w,reach=P.span*Math.max(1,.84/room)/2/P.away,high=reach*h/w,[turnX,turnY]=lean?[lean.x*Tilt.set.orbit[0],lean.y*Tilt.set.orbit[1]]:[0,0],
-    a=(P.around+turnX)*rad,b=(P.above+turnY+P.taller*Math.max(0,Math.min(.6,room-.9)))*rad;
+  const room=(bottom-top)/w,[orbitX,orbitY]=window.Tilt?.set.orbit||[0,0],ceil=1-2*(top-11+P.clear)/h,floor=1-2*(bottom-8)/h;
+  const turn=(x,y)=>[(P.around+x*orbitX)*rad,(P.above+y*orbitY+P.taller*Math.max(0,Math.min(.6,room-.9)))*rad];
+  let reach=lean?posterView.reach:P.span*Math.max(1,.84/room)/2/P.away;
+  // 轉到每個極限都要放得下，放不下就再縮一點。
+  if(!lean)for(let i=0;i<30&&[-1,0,1].some(x=>[-1,0,1].some(y=>{const [lo,hi]=aimRange(...turn(x,y),reach*h/w,ceil,floor);return lo>hi;}));i++)reach*=1.01;
+  const high=reach*h/w,[a,b]=turn(lean?.x||0,lean?.y||0),[lo,hi]=aimRange(a,b,high,ceil,floor),rise=Math.min(hi,Math.max(lo,Math.atan(cy*high)));
   const eye=[HUB[0]+Math.sin(a)*Math.cos(b)*P.away,HUB[1]+Math.sin(b)*P.away,HUB[2]+Math.cos(a)*Math.cos(b)*P.away];
-  return {offset:line/h-.5-name.y/100,heart:(top+bottom)/2/h,gap:0,fit:high/Math.tan(fov*rad/2),width:P.title,text,top,bottom,
+  return {reach,offset:line/h-.5-name.y/100,heart:(top+bottom)/2/h,gap:0,fit:high/Math.tan(fov*rad/2),width:P.title,text,top,bottom,
     x:body.x+eye[0]*UNIT-cameraX-shot.x,y:eye[1]*UNIT+body.y-cameraHeight-shot.y,z:body.z-eye[2]*UNIT-cameraZ-shot.z,
-    tilt:(-b-Math.atan(cy*high))/rad-tilt-shot.rx,pan:(-a-Math.atan(cx*reach))/rad-pan-shot.ry,base:[body.x,body.z],rest:wide(w/h)};
+    tilt:(-b-rise)/rad-tilt-shot.rx,pan:(-a-Math.atan(cx*reach))/rad-pan-shot.ry,base:[body.x,body.z],rest:wide(w/h)};
 }
 let posterKey,posterView,anchors;
 // 窄幅只有標題移到鍵盤下，光流和閃光仍在電腦後方交會。

@@ -320,7 +320,7 @@ function render(p,reveal){
   const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(innerWidth*dpr),H=Math.round(innerHeight*dpr);
   // 定稿後沒有持續閃爍的碎點。停在同一格時沿用已合成的畫布，捲動、調分鏡或縮放才重畫。
   const noon=document.documentElement.classList.contains('noon');
-  const key=visible&&reveal===1?[noon,W,H,innerWidth,innerHeight,p.x,p.y,p.z,p.scale,p.rx,p.ry,p.rz,p.bend,dis,Home.config().split,Home.config().defocus].join('/'):null;
+  const key=visible&&reveal===1?[noon,W,H,innerWidth,innerHeight,Home.cover().offset,p.x,p.y,p.z,p.scale,p.rx,p.ry,p.rz,p.bend,dis,Home.config().split,Home.config().defocus].join('/'):null;
   if(key&&key===heldFrame)return;
   heldFrame=key;
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
