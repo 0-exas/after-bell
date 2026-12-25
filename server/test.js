@@ -17,7 +17,7 @@ test('首次建檔、重啟、API 及公開範圍', async t => {
     try {
       assert.deepEqual(await (await get('api/games')).json(), games);
       assert.ok((await fs.stat(path.join(data, 'games.db'))).size > 0);
-      for (const file of ['', 'dist/games.js', 'dist/螢幕草丘.js', '設計素材/Presario 電腦角色/角色播放器.js', '設計素材/Presario 電腦角色/角色播放器-手機.js']) {
+      for (const file of ['', 'dist/games.js', 'dist/螢幕草丘.js', 'dist/六盒環繞/盒內/gold-紙雕.js', '設計素材/Presario 電腦角色/角色播放器.js', '設計素材/Presario 電腦角色/角色播放器-手機.js']) {
         const response = await get(file);
         assert.equal(response.status, 200, file);
         await response.body.cancel();

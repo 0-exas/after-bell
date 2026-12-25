@@ -233,7 +233,7 @@ function tick(now){
       awaitingGPU=true;
       if(wire)Home.complete('wire');
       // 大批材質送去編譯前，先讓前面排隊的畫面走完。混在一起，連片頭也要跟著等。
-      const ready=window.MeadowActor.presented().then(()=>wire&&Promise.all([window.MeadowActor.compile(),filter]));
+      const ready=window.MeadowActor.presented().then(()=>wire&&Promise.all([window.MeadowActor.compile(),filter,window.CaseInside?.inside.prime()]));
       ready.then(()=>{
         awaitingGPU=false;
         Home.complete(wire?'compile':'frame');

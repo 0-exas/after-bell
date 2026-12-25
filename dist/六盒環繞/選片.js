@@ -22,7 +22,7 @@ function createPicker(ctx,low,ease,cases){
    requestAnimationFrame(rehearse);
  };
  let target=0,position=0,from=0,speed=0,started=0,duration=PICK_TIME,enabled=false,last=-1,born=0,drawn='',chars=[];
- let wheelTime=-1e4,inside=false,acc=0,dir=0,quota=0,peak=0,spot=[0,0],gesture;
+ let resting=0,wheelTime=-1e4,inside=false,acc=0,dir=0,quota=0,peak=0,spot=[0,0],gesture;
  const corner=new ctx.T.Vector3();
  const album=createAlbum(ctx,cases,low,ease);
  const [prev,next,open]=acts.querySelectorAll('button');
@@ -136,6 +136,10 @@ function createPicker(ctx,low,ease,cases){
    const i=(Math.round(phase)%6+6)%6;
    if(i!==last){
      last=i;born=now;
+     // 停在這一片、頁面也停穩了，才備它的內頁與紙雕。鏡頭還在走時不做事，免得頓。
+     clearTimeout(resting);let seat=-1;
+     const settle=()=>{const y=HomeScroll.top();if(Math.abs(y-seat)>.5){seat=y;resting=setTimeout(settle,240)}else album.prepare?.(last)};
+     resting=setTimeout(settle,420);
      const g=GameArchive.games[i];
      rows.forEach((b,j)=>j===i?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
      code.textContent='0'+(i+1)+' / 06　　'+g.year;
