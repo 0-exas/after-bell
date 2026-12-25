@@ -282,6 +282,7 @@ function frame(settled,reveal,now,passTime=null){
   document.body.classList.toggle('at-cover',!editing&&time<copyAt);
   dock.style.opacity=!editing&&near<1&&dockMoves.matches?near*near*(3-2*near):'';
   $('score-next').hidden=!active||time>1||editing;
+  window.ScrollHint?.frame(now,time,active&&!editing);
   // 電腦開始平轉後金蝶不再開始新一輪來訪，已在飛的照常飛完（電腦課開局前另由 dismiss 請它離開）。
   window.MeadowActor?.hushKeys?.(active&&time>turn().start);
   return sample(doc.tracks.find(t=>t.id==='camera'),entryMode?0:time);

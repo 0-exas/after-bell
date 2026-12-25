@@ -91,6 +91,23 @@ html::-webkit-scrollbar{display:none}
 #mast .issue{grid-row:3;align-self:end;margin:0}
 #mast .issue small{letter-spacing:.14em;color:#c9d5ff}
 body #score-next{right:var(--gutter)}
+/* 手機由下緣中央的 SWIPE UP 帶路。往下的圓鈕方向和手勢相反，只留給電腦。 */
+.phone body #score-next{display:none}
+/* 捲動提示（捲動提示.js）：和頁首英文小字、POWER ON 同字體同字級。整組置中在下緣那一排，與兩側按鈕同一條中線。 */
+#scroll-hint{position:fixed;z-index:3;left:50%;bottom:calc(var(--rail) + 4px);height:44px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;pointer-events:none;white-space:nowrap;
+  color:var(--ui-ink);font:560 clamp(10px,.8vw,14.5px)/1.2 var(--ui-font);letter-spacing:.14em;text-shadow:0 0 2px #050a24,0 0 5px #050a24,0 0 9px #050a24,0 0 16px #050a24,0 0 26px #050a24;opacity:0;transition:opacity .22s}
+#scroll-hint.on{opacity:1;transition-duration:.7s}
+#scroll-hint i{font-style:normal;font-size:1.35em;line-height:1;letter-spacing:0}
+#scroll-hint span{margin-right:-.14em}
+/* 電腦課的鍵盤佔滿下緣，寬螢幕移到方塊右側、鍵盤上緣之上，不壓鍵帽刻字。 */
+@media(min-aspect-ratio:112/100){#scroll-hint.over-keys{left:auto;right:var(--gutter);bottom:37%;transform:none}}
+/* 接近 4:3 時方塊幾乎頂到右緣，改放左欄文案下方。 */
+@media(min-aspect-ratio:112/100) and (max-aspect-ratio:165/100){#scroll-hint.over-keys{left:var(--gutter);right:auto}}
+@media(prefers-reduced-motion:no-preference){
+  #scroll-hint.on i{animation:hint-nudge 1.8s ease-in-out infinite}
+  #scroll-hint[data-to=up]{--nudge:-4px}#scroll-hint[data-to=down]{--nudge:4px}
+  @keyframes hint-nudge{0%,100%{translate:0 0}45%{translate:0 var(--nudge)}}
+}
 @media(min-width:721px) and (max-aspect-ratio:1.5){#mast .issue{display:none}}
 #mast .archive-no{font-variant-numeric:tabular-nums}
 /* 154：直幅不再把背景牆限在下方七成（手機上半部會空掉），與寬幅一樣蓋滿全畫面。 */

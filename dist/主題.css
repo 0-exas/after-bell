@@ -17,6 +17,9 @@
 .noon #score-stage::after{display:none}
 .noon body:not(.outdoors) :is(.signature,#mast,#mast *){color:var(--ui-ink);text-shadow:none;filter:none}
 .noon body:not(.outdoors) .signature.signature canvas{filter:brightness(0)}
+.noon body:not(.outdoors) #scroll-hint{text-shadow:none}
+/* 直幅停在電腦課時，字落在鍵盤的灰色前緣上，深字看不見。 */
+@media(max-aspect-ratio:112/100){.noon body:not(.outdoors) #scroll-hint.over-keys{color:#fff;text-shadow:0 0 3px #22262c,0 0 8px #22262c}}
 .noon #mast i{background:var(--ui-ink);box-shadow:none}
 .noon body:not(.outdoors) .glass-dock,.noon body:not(.outdoors) .glass-dock button{color:var(--ui-ink);filter:none;text-shadow:none}
 .noon body:not(.outdoors) :is(.glass,.glass *,#liner *,#to-discs){text-shadow:none}
