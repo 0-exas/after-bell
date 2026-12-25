@@ -2,7 +2,9 @@
 function createAlbum(ctx,cases,low,ease){
  const {T,scene,camera,parts}=ctx;
  const seat=parts('OpticalDiscSeat');
- const insertTime=1320;
+ // 放入光碟的節拍。time 全長（毫秒），tray 托盤收進去與 dim 四周亮回來各佔全長的哪一段。
+ // 退片是同一段倒著走：rewind 要多久，shut 倒到幾成時開始合蓋。盒內.js 會換成讓紙雕露出來的那一版。
+ const pace={time:1320,tray:[.71,.98],dim:[0,.46],rewind:640,shut:.62};
  const dialog=document.createElement('dialog');
  dialog.id='disc-room';
  dialog.setAttribute('aria-label','光碟與遊戲');
@@ -18,7 +20,6 @@ function createAlbum(ctx,cases,low,ease){
  [play,exit,loading].forEach(Glass.fit);
  const ray=new T.Raycaster(),mouse=new T.Vector2();
  let index=-1,start=0,closing=false,level=0,hold,launchAt=0,tilt=0,load=0,back=0;
- const REWIND=640; // 退片：放入光碟的動作倒著走，毫秒
  const redraw=()=>dispatchEvent(new Event('scorechange'));
  const filter=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
    color:0x010629,transparent:true,depthWrite:false,opacity:0
@@ -77,7 +78,7 @@ function createAlbum(ctx,cases,low,ease){
    if(!launchAt){theatre.leave();return shut()}
    // 先沿原路退出螢幕，再把放片倒著走：托盤退出、光碟飛回盒裡，盒蓋邊合邊歸位。
    info.hidden=true;start=Infinity;
-   theatre.leave(()=>{back=performance.now()-REWIND*(1-load);start=back+REWIND*.62;document.body.classList.remove('inserting');play.disabled=false;play.classList.remove('holding');redraw()});
+   theatre.leave(()=>{back=performance.now()-pace.rewind*(1-load);start=back+pace.rewind*pace.shut;document.body.classList.remove('inserting');play.disabled=false;play.classList.remove('holding');redraw()});
  }
  function shut(){
    document.body.classList.remove('inserting');
@@ -90,7 +91,7 @@ function createAlbum(ctx,cases,low,ease){
    theatre.load(GameArchive.games[index].key);play.disabled=true;
    launchAt=Math.max(performance.now(),start+(low.matches?0:860));
    document.body.classList.add('inserting');Music.scene('insert');
-   info.hidden=true;loading.hidden=false;redraw();
+   info.hidden=true;loading.style.setProperty('--read',pace.time+'ms');loading.hidden=false;redraw();
  }
  let holdStart=0,ignoreClick=false;
  play.onpointerdown=e=>{
@@ -117,7 +118,7 @@ function createAlbum(ctx,cases,low,ease){
    const narrow=innerWidth/innerHeight<=1.12;
    level=launchAt&&closing&&!back?1:low.matches?Number(!closing):closing?1-ease(0,540,now-start):ease(0,860,now-start);
    const a=level,b=ease(.24,.98,a);
-   load=!launchAt?0:back?low.matches?0:Math.max(0,1-(now-back)/REWIND):closing?load:low.matches?1:Math.max(0,Math.min(1,(now-launchAt)/insertTime));
+   load=!launchAt?0:back?low.matches?0:Math.max(0,1-(now-back)/pace.rewind):closing?load:low.matches?1:Math.max(0,Math.min(1,(now-launchAt)/pace.time));
    const w=Math.min(narrow?.40:.23,(narrow?.36:.51)*innerHeight/innerWidth);
    const z=14.2*camera.projectionMatrix.elements[0]/(2*w);
    function at(x,y,d){
@@ -137,7 +138,7 @@ function createAlbum(ctx,cases,low,ease){
      const fly=ease(.08,.69,load);
      const world=disc.getWorldPosition(new T.Vector3());
      // 盤片先離開盒底，盒身讓開視線後才水平落座。盤座跟著同一座光碟機收回。
-     MeadowActor.tray(1-ease(.71,.98,load));
+     MeadowActor.tray(1-ease(...pace.tray,load));
      const target=seat.getWorldPosition(new T.Vector3());
      world.lerp(target,fly);
      world.y+=Math.sin(Math.PI*fly)*9;
@@ -150,7 +151,7 @@ function createAlbum(ctx,cases,low,ease){
      disc.rotateZ(4*ease(0,.75,load));disc.updateWorldMatrix(true,true);
    }
    filter.position.copy(at(.5,.5,z+19));filter.quaternion.copy(camera.quaternion);
-   filter.scale.setScalar((z+19)*6);filter.material.opacity=.83*ease(.45,1,a)*(1-ease(0,.46,load));
+   filter.scale.setScalar((z+19)*6);filter.material.opacity=.83*ease(.45,1,a)*(1-ease(...pace.dim,load));
    filter.visible=a>0;filter.updateWorldMatrix(true,false);
    if(closing&&a===0&&!load){
      imprint.removeFromParent();closing=false;index=-1;launchAt=back=load=0;MeadowActor.tray(1);
@@ -161,5 +162,5 @@ function createAlbum(ctx,cases,low,ease){
      redraw();
    }
  }
- return {open,present,pick,theatre,get busy(){return dialog.open}};
+ return {open,present,pick,theatre,pace,get load(){return load},get busy(){return dialog.open}};
 }

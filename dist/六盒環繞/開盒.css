@@ -16,7 +16,7 @@ html:has(.album-open){overflow:hidden;scrollbar-gutter:stable}
    白光自己就是圓角，由左往右揭開。不靠外框裁切，iPhone 動畫時會漏裁而露出方角。 */
 #disc-room .load-disc{position:absolute;right:var(--gutter);bottom:calc(var(--rail) + 4px);display:grid;place-items:center;min-width:190px;cursor:default}
 .load-disc span{position:relative;color:#fff;mix-blend-mode:difference}
-.load-disc::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#f2f5ff;clip-path:inset(0 round 22px);animation:load-line 1.32s cubic-bezier(.3,.1,.3,1) both}
+.load-disc::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#f2f5ff;clip-path:inset(0 round 22px);animation:load-line var(--read,1.32s) cubic-bezier(.3,.1,.3,1) both}
 @keyframes load-line{from{clip-path:inset(0 100% 0 0 round 22px)}}
 @media(max-aspect-ratio:112/100){
  #disc-room .words{top:52vh;max-height:calc(48vh - var(--rail) - 76px);width:auto;right:var(--gutter);font-size:clamp(13px,1.85vh,17px)}

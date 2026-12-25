@@ -99,7 +99,7 @@ function paperPop(T,u){
     let low=1e3;const cx=c.x-7,cy=c.y,plane=(x,y)=>c.z-(n.x*(x-cx)+n.y*(y-cy))/n.z;
     for(const [a,b] of ringPts){
       A.set(a*R,b*R,-.9).applyQuaternion(disc.quaternion).add(c);A.x-=7;if(Math.hypot(A.x,A.y)<59.5)low=Math.min(low,A.z);
-      const x=a*58.5,y=b*58.5;if(Math.hypot(x-cx,y-cy)<R)low=Math.min(low,plane(x,y)-.9);
+      const x=a*58.5,y=b*58.5,z=plane(x,y);if(Math.hypot(x-cx,y-cy,z-c.z)<R)low=Math.min(low,z-.9); // 斜著的光碟只壓得到它真正蓋住的地方
     }
     return low;
   }

@@ -12,9 +12,12 @@ const CASE_FEEL={
   write:1.5,    // 寫完作者名要幾秒
   rise:1,       // 拿起光碟時紙雕浮多高。0 是不浮起
   bounce:.8,   // 紙的彈性。越大越會晃
-  // 展開後的擺位，電腦與手機直拿各存一份
+  // 放入光碟：拔起、朝托盤滑開、紙雕彈起、落座，盒子才讓開
+  pace:1,       // 整段快慢。越大越慢
+  show:.45,     // 光碟離開後，紙雕多留幾秒
+  // 展開後的擺位。wide 是使用者調定的電腦版，tall 是照同一種斜放替直式畫面設計的
   wide:{ry:-39.5,rx:-28,rz:-22,lid:145.5,dx:-11,dy:6.5,size:95.5},
-  tall:{ry:-12,rx:4.9,rz:-6,lid:162,dx:0,dy:0,size:100}
+  tall:{ry:-33,rx:-30,rz:-35,lid:146,dx:-4,dy:3.5,size:118}
 };
 // ry 左右轉、rx 俯仰、rz 側傾、lid 盒蓋打開幾度，單位都是度。dx、dy 是往右、往下移畫面的百分之幾，size 是大小百分比。
 // 每片光碟的反光略有不同：film 是虹彩偏哪個顏色，tint 是最亮那幾道流光的紅綠藍比例。大面積仍是同一種藍紫。
@@ -25,7 +28,8 @@ const placing=()=>CASE_FEEL[innerWidth/innerHeight<=1.12?'tall':'wide'];
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),smooth=x=>(x=clamp(x,0,1),x*x*(3-2*x));
 const redraw=()=>dispatchEvent(new Event('scorechange'));
 // 後台面板用的開關：old 看以前那版，still 是擺位時不跟游標晃。觀眾版不會動到。
-const desk={old:false,still:false};
+// brief 是 255 以前的放入動作，盒子一開始就退場。
+const desk={old:false,still:false,brief:false};
 // 圖用 script 載入，直接雙擊 index.html 也讀得到。
 const packs={};
 const pack=name=>packs[name]||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='dist/六盒環繞/盒內/'+name+'.js';s.onload=()=>CaseArt[name]?ok(CaseArt[name]):no();s.onerror=()=>{delete packs[name];s.remove();no(new Error('沒讀到 '+name))};document.head.append(s)});
@@ -327,6 +331,14 @@ createAlbum=function(ctx,cases,low,ease){
   // 一般彈簧。hz 是多快，damp 是多穩。
   const pull=(s,to,hz,damp,dt)=>{const w=hz*6.2832;s.v+=(w*w*(to-s.x)-2*damp*w*s.v)*dt;s.x+=s.v*dt};
   const active=()=>!desk.old&&index>=0;
+  // 放入光碟的時間表，單位是秒。盒子在光碟快落座時才開始讓開，多留 show 秒看紙雕。
+  const pace0={...album.pace},seat=ctx.parts('OpticalDiscSeat'),fresh=()=>!desk.old&&!desk.brief,land=V(),way=V(),flat=new T.Quaternion(),aside=V();
+  let beat=null;
+  function plan(){
+    if(!fresh()){beat=null;return Object.assign(album.pace,pace0)}
+    const C=CASE_FEEL,out=1.1+C.show,tray=Math.max(1.6,out),all=Math.max(tray+.7,out+.75);
+    beat={out,all};Object.assign(album.pace,{time:all*C.pace*1000,tray:[tray/all,(tray+.66)/all],dim:[.5/all,(out+.5)/all],rewind:1050,shut:.95});
+  }
   function aim(e){point.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(point,camera);return ray.ray}
   // 用靜止時的位置判斷碰到哪裡。拿正在動的盒子判斷，邊角一沉就會離開游標、開始抖。
   function touch(e){
@@ -376,7 +388,7 @@ createAlbum=function(ctx,cases,low,ease){
   const open0=album.open,present0=album.present;
   album.open=i=>{
     if(index!==-1)return;
-    open0(i);index=i;stamp=imprintOf(cases[i]);if(stamp)stamp.visible=true; // 六盒共用同一張內頁，上一盒藏起來的要還回去
+    plan();open0(i);index=i;stamp=imprintOf(cases[i]);if(stamp)stamp.visible=true; // 六盒共用同一張內頁，上一盒藏起來的要還回去
     closing=false;flown=null;carry=0;ink=hold=0;opened=last=performance.now();gone=0;hover=drag=null;for(const s of all)s.x=s.v=0;
     if(!desk.old)move0({clientX:innerWidth/2});
     inside.dress(i);inside.write(0);sheen(GameArchive.games[i].key);if(veil)cases[i].userData.disc.add(veil);paper.reset();
@@ -436,10 +448,11 @@ createAlbum=function(ctx,cases,low,ease){
     inside.show(on);if(stamp)stamp.visible=!on||inside.failed;polish(on);if(!on){g.scale.setScalar(size);disc.scale.setScalar(1)}
     if(!on)return;
     const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-last)/1000)),C=CASE_FEEL;last=now;
-    const b=clamp(hinge.rotation.y/-2.83,0,1),inserting=document.body.classList.contains('inserting'),want=closing||inserting?0:1;
+    const b=clamp(hinge.rotation.y/-2.83,0,1),inserting=document.body.classList.contains('inserting'),trip=fresh()&&album.load>0,want=trip?1:closing||inserting&&!fresh()?0:1;
+    if(!album.load&&!inserting)plan();if(trip)drag=hover=null;const at=trip?album.load*beat.all:0; // 放入動作走到第幾秒
     // 放片：盒子讓開的同時，擺位與手感一起交還給原本的飛行路線，光碟從盒裡的實際位置起飛。
-    if(inserting&&flown===null)flown=Math.max(now,opened+(calm.matches?0:860));
-    if(inserting)hold=Math.min(hold,1-smooth((now-flown)/720));
+    if(inserting&&!fresh()&&flown===null)flown=Math.max(now,opened+(calm.matches?0:860));
+    if(inserting&&!fresh())hold=Math.min(hold,1-smooth((now-flown)/720));
     else{hold+=(want-hold)*(1-Math.exp(-dt/(want?.16:.12)));if(Math.abs(want-hold)<.002)hold=want}
     const w=inserting?hold:Math.min(hold,smooth((b-.5)/.5)),flying=flown!==null;
     if(flying){disc.updateWorldMatrix(true,false);disc.matrixWorld.decompose(flyAt,flyTurn,flySize)}
@@ -448,20 +461,21 @@ createAlbum=function(ctx,cases,low,ease){
     if(closing)ink=Math.min(ink,b*1.05-.05);else if(!inside.ready);else if(calm.matches)ink=1;else if(b>.93&&!inserting)ink=Math.min(1,ink+dt/C.write);
     inside.write(clamp(ink,0,1));inside.puff(b);inside.light(b);inside.deep(C.depth);
 
+    // full 是大小。直式畫面越寬，盒子越容易壓到下面的文字，跟著縮小。
     // 擺位：以攤開後的中心為軸轉，再往鏡頭靠近、同比例縮小。看起來一樣大，但離開了主機的托盤，不會互相穿過。
-    const P=placing(),tall=innerWidth/innerHeight<=1.12,D=Math.PI/180,near=1-.34*w,cam=camera.getWorldPosition(eye),lens=camera.projectionMatrix.elements;
+    const P=placing(),tall=innerWidth/innerHeight<=1.12,full=P.size/100*(tall?Math.min(1,innerHeight/innerWidth/1.6):1),D=Math.PI/180,near=1-.34*w,cam=camera.getWorldPosition(eye),lens=camera.projectionMatrix.elements;
     const wide=Math.min(tall?.40:.23,(tall?.36:.51)*innerHeight/innerWidth),z=14.2*lens[0]/(2*wide),X=(tall?.65:.796)+P.dx/100,Y=(tall?.285:.46)+P.dy/100;
     const sway0=calm.matches||!window.Tilt?.now?0:.105*Tilt.now.x*Tilt.set.ending;
     spot.set((X*2-1)*z/lens[0],(1-Y*2)*z/lens[5],-z).applyQuaternion(camera.quaternion).add(cam);
     plain.copy(camera.quaternion).multiply(one.setFromEuler(e1.set(.085,-.21,-.105)));
     aimTurn.copy(camera.quaternion).multiply(one.setFromEuler(e1.set(P.rx*D,P.ry*D+sway0,P.rz*D)));
     relight(one.copy(camera.quaternion).invert().multiply(plain),toRest.copy(camera.quaternion).invert().multiply(aimTurn));
-    spot.add(shift.copy(pivot).multiplyScalar(size).applyQuaternion(plain)).sub(shift.copy(pivot).multiplyScalar(size*P.size/100).applyQuaternion(aimTurn));
+    spot.add(shift.copy(pivot).multiplyScalar(size).applyQuaternion(plain)).sub(shift.copy(pivot).multiplyScalar(size*full).applyQuaternion(aimTurn));
     g.position.lerp(spot,w);g.quaternion.slerp(aimTurn,w);
-    g.position.sub(cam).multiplyScalar(near).add(cam);g.scale.setScalar(size*near*(1+(P.size/100-1)*w));
+    g.position.sub(cam).multiplyScalar(near).add(cam);g.scale.setScalar(size*near*(1+(full-1)*w));
     base.copy(g.quaternion);rest.compose(g.position,base,g.scale);
     if(!hover&&!drag)gone+=dt;
-    const amp=calm.matches?0:C.tilt*Math.PI/180,h=desk.still?null:drag?.disc?{u:clamp(S.px.x/80,-1,1)*.5,v:clamp(S.py.x/80,-1,1)*.5}:drag?null:hover,lift=Math.max(15,paper.top()+7),hz=1.75/Math.sqrt(C.weight),face=Math.round(S.spin.x/Math.PI),steps=Math.max(1,Math.ceil(dt/.006)),ds=dt/steps;
+    const amp=calm.matches?0:C.tilt*Math.PI/180,h=trip?at<.36&&!closing?{u:-.8,v:-.25}:null:desk.still?null:drag?.disc?{u:clamp(S.px.x/80,-1,1)*.5,v:clamp(S.py.x/80,-1,1)*.5}:drag?null:hover,lift=Math.max(15,paper.top()+7),hz=1.75/Math.sqrt(C.weight),face=Math.round(S.spin.x/Math.PI),steps=Math.max(1,Math.ceil(dt/.006)),ds=dt/steps;
     for(let k=0;k<steps;k++){
       pull(S.yaw,h?h.u*amp:0,hz,C.settle,ds);pull(S.pitch,h?-h.v*amp*.95:0,hz,C.settle,ds);
       if(!drag||drag.disc){
@@ -489,7 +503,7 @@ createAlbum=function(ctx,cases,low,ease){
     disc.position.lerp(V(7+S.px.x*w,S.py.x*w,.9*b+w*(60*Math.max(Math.abs(ty),Math.abs(tp))+air*Math.sqrt(w)/(w||1))),flying?w:1);
     e1.set(tp+nod*Math.min(1,air/8),ty+sway*Math.min(1,air/8),.26*b+S.px.x*w*.006);e1.x*=w;e1.y*=w;disc.quaternion.slerp(seatQ.setFromEuler(e1),flying?w:1);
     // 不穿過盒子：盒蓋是斜的，越往左越高。光碟邊緣碰到哪裡，就沿著盒面往外讓多少。
-    if(w>.12&&b>.8&&!flying){const up=keepOut(disc,hinge.rotation.y,off1());if(up>0){disc.position.z+=up;if(drag?.disc||off1()>.35){S.pz.x+=up;S.pz.v=Math.max(0,S.pz.v)}}}
+    if(w>.12&&b>.8&&!flying&&!trip){const up=keepOut(disc,hinge.rotation.y,off1());if(up>0){disc.position.z+=up;if(drag?.disc||off1()>.35){S.pz.x+=up;S.pz.v=Math.max(0,S.pz.v)}}}
     g.updateWorldMatrix(true,true);
     if(flying){
       // 從盒裡的實際位置平順接上原本飛向托盤的路線，連大小也一起接。
@@ -501,15 +515,36 @@ createAlbum=function(ctx,cases,low,ease){
       if(!closing&&now-flown<760){const up=keepOut(disc,hinge.rotation.y,Math.hypot(disc.position.x-7,disc.position.y),true);carry=Math.max(up<60?up:0,carry*Math.exp(-dt/.13))}else carry*=Math.exp(-dt/.09);
       disc.position.z+=carry;g.updateWorldMatrix(true,true);
     }
+    if(trip){
+      // 光碟只往一個方向走：先拔離中孔，朝托盤滑開，邊滑邊接上往托盤的弧線。盒子留在原地，紙雕跟著光碟讓出來的空間彈起。
+      seat.updateWorldMatrix(true,false);seat.getWorldPosition(land);way.copy(g.worldToLocal(aside.copy(land)));way.x-=7;way.z=0;way.normalize();
+      const rise=(paper.top()+18)*smooth(at/.4)+(tall?24:6)*smooth((at-.52)/.26)*(1-smooth((at-.88)/.3)),slip=124*smooth((at-.12)/.84),k=smooth(smooth((at-.58)/1.06)),turnK=smooth(smooth((at-.72)/.9)); // 滑出紙雕的範圍才轉向落座
+      seatQ.setFromAxisAngle(aside.set(way.y,-way.x,0),.12*smooth((at-.1)/.5));one.copy(g.quaternion).multiply(seatQ).multiply(disc.quaternion);
+      flyFrom.set(disc.position.x+way.x*slip,disc.position.y+way.y*slip,disc.position.z+rise).applyMatrix4(g.matrixWorld).lerp(land,k);flyFrom.y+=Math.sin(Math.PI*k)*(tall?3:-1.6);
+      seat.getWorldQuaternion(flat).multiply(seatQ.setFromAxisAngle(aside.set(1,0,0),-Math.PI/2));one.slerp(flat,turnK);
+      const big=g.scale.x*(1-k)+size*k,gone=clamp((at-beat.out)/.75,0,1),e=gone*gone*(1.7-.7*gone);
+      // 光碟還在盒子上方時，後緣要一直高過紙雕與盒蓋，不夠高就沿著盒面往外讓。
+      if(at<1.5){
+        toLocal.copy(g.quaternion).invert();disc.position.copy(g.worldToLocal(aside.copy(flyFrom)));disc.quaternion.copy(toLocal.multiply(one));disc.scale.setScalar(big/g.scale.x);
+        disc.position.z+=300;const gap=paper.ceiling(disc)-300;disc.position.z-=300; // 先抬高再量，光碟低於盒面時也量得到
+        const over=keepOut(disc,hinge.rotation.y,Math.hypot(disc.position.x-7,disc.position.y),true),up=Math.max(at>.42&&gap<600?paper.top()+3-gap:0,over<60?over:0);
+        carry=Math.max(up,carry*Math.exp(-dt/.16));
+      }else carry*=Math.exp(-dt/.16);
+      flyFrom.add(aside.set(0,0,carry*g.scale.x).applyQuaternion(g.quaternion));
+      // 看完了，盒子帶著紙雕讓開，蓋子順勢合一點。
+      const [ax,ay]=tall?[-1.25,.12]:[-.16,1.2];aside.set(ax*2*z/lens[0],-ay*2*z/lens[5],0).applyQuaternion(camera.quaternion).multiplyScalar(near*e);
+      g.position.add(aside);g.quaternion.multiply(seatQ.setFromAxisAngle(aside.set(0,0,1),.22*e));hinge.rotation.y*=1-.3*e;g.updateWorldMatrix(true,true);
+      disc.position.copy(g.worldToLocal(flyFrom));disc.quaternion.copy(toLocal.copy(g.quaternion).invert().multiply(one));disc.scale.setScalar(big/g.scale.x);g.updateWorldMatrix(true,true);
+    }
     disc.updateMatrix();const stir=paper.step(disc,dt,calm.matches,smooth((b-.8)/.15));
     inside.slope(camera.getWorldPosition(eye).applyMatrix4(inv.copy(rest).invert()));
-    restless=drag||stir||w!==want||ink<1&&inside.ready&&!closing&&!inserting||all.some(s=>Math.abs(s.v)>.0008)||Math.abs(S.spin.x)>.001&&gone<1.2||Math.abs(S.lid.x-S.yaw.x-S.spin.x)>.0006;
+    restless=drag||trip&&album.load<1||stir||w!==want||ink<1&&inside.ready&&!closing&&!inserting||all.some(s=>Math.abs(s.v)>.0008)||Math.abs(S.spin.x)>.001&&gone<1.2||Math.abs(S.lid.x-S.yaw.x-S.spin.x)>.0006;
     if(restless)redraw();
   };
   const el=dialog;el.style.touchAction='none';
   // 選片停在這一片時先備好，開盒就不用等。
   album.prepare=i=>{if(index===-1)inside.dress(i)};
-  window.CaseInside={renderer:ctx.renderer,S,desk,paper,inside,cases,camera,placing,replay(){ink=0;opened=performance.now();redraw()},get index(){return index},get ink(){return ink},get hold(){return hold}};
+  window.CaseInside={renderer:ctx.renderer,S,desk,paper,inside,cases,camera,placing,replay(){ink=0;opened=performance.now();redraw()},get index(){return index},get ink(){return ink},get hold(){return hold},get load(){return album.load}};
   return album;
 };
 })();
