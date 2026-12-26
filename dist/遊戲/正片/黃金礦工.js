@@ -51,37 +51,65 @@ Reels.gold=(kit,show)=>{
   else o.body=put(g,stone(i%7+2),dull,0,0,0,k.r);
   g.rotation.z=o.gold||kind==='rock'?Math.random()*6:0;list.push(o);return o;
  }
+ // ── 聲音。定案的音效各有各的事件，沒備好的那一個改用原本的電子音。
+ const snd=(()=>{
+  const mine=SOUND.miner!=='原本'&&kit.clips!==null,take=(key,o)=>mine?Clips.play('黃金礦工',key,o):null,still=(group,tau)=>Clips.quiet(tau,group);
+  // 水影是抓到金塊時那幾顆音，金塊的尾韻幾乎都是它。SOUND.ring 是 1 就照定案整顆播，響到自己結束。
+  // 調小時，抓得越深唱得越完整，剛唱過就先收斂，最少留 ring 成。near、far 是繩長，rest 是幾秒後完全恢復。
+  const RING={near:3,far:6.2,rest:4};let sung=-99,haul=null,plan;
+  const ringing=()=>{const now=performance.now()/1000,k=clamp((len-RING.near)/(RING.far-RING.near))*clamp((now-sung-1)/(RING.rest-1));if(k<.15)return SOUND.ring;sung=now;return mix(SOUND.ring,1,k)},hush=()=>SOUND.ring<1&&still('ring',.09);
+  const small=()=>take('抓石頭-小',{gain:.45})||sfx.land();
+  return {
+   cast(){hush();take('放鉤',{group:'cast'})||sfx.jump()},
+   grab(o){still('cast',mix(.04,.065,clamp((len-3)/3)));
+    if(o.gold){const z={big:'大',mid:'中',small:'小'}[o.kind],k=ringing();if(!take('抓金塊-'+z))return sfx.key();if(k)take('水影-'+z,{gain:k,group:'ring'})}
+    else if(o.kind==='gem')take('抓藍寶石')||sfx.hit();
+    else take(o.kind==='pebble'?'抓石頭-小':'抓石頭-大',{rate:o.kind==='fossil'?1.16:1})||sfx.hit()},
+   miss(){still('cast',.04);small()},
+   bag(o,fish){hush();if(kit.clips!==null&&!(fish?SOUND.fishBag:SOUND.bag))return;fish?take('魚入袋')||sfx.coin():o.value>90?take('入袋-'+{big:'大',mid:'中',small:'小',gem:'藍寶石'}[o.kind])||sfx.coin():small()},
+   flood(){if(take('淹水',{most:1}))Music.duck(.6,1.5);else sfx.boom()},
+   // 收線跟著鉤子走：越遠，起來和停下都越慢。快到之前先開始減速，到了以後尾巴再慢慢收完，也蓋得住入袋的起頭。暫停後回來會自己接上。
+   reel(dt,up){
+    if(!up){if(haul?.settle&&!haul.done)haul.settle(plan.fade);haul=null;return}
+    const heavy=load?load.weight:0,left=(len-1.1)*(1+heavy*.72)/TUNE.haul;
+    if(!haul){const k=clamp((left-.42)/.48),f=lore===1;plan={fade:f?.28:mix(.16,.38,k),over:f?.15:mix(.08,.23,k)};
+     if(left>.12)haul=mine?Clips.loop('黃金礦工',heavy>2.5?'收線-重':'收線-輕',{group:'reel',wait:f?.05:mix(.04,.11,k),rise:f?.2:mix(.12,.34,k)}):null}
+    if(haul?.silent)haul=null;else if(!haul){if(!(mine&&Clips.ready('黃金礦工','收線-重'))&&Math.random()<dt*(6+heavy*3))sfx.reel()}else if(!haul.done&&left<=plan.fade-plan.over)haul.settle(plan.fade);
+    else if(haul.done&&left>plan.fade)haul=null},
+   end(){still('reel',.05);haul=null}
+  };
+ })();
  let list=[],phase=0,ang=0,len=1.1,mode='swing',load=null,money=0,goal=TUNE.goal,left=TUNE.time,level=1,lore=0,caught=0,wet=0,cheer=0,turn=0,shake=0;
  function clear(){list.forEach(o=>o.g.removeFromParent());list=[];load=null}
  function dig(){
   clear();const n=clamp(W/20,.5,1.1),plan=[];const q=(k,c)=>{for(let i=0;i<Math.round(c*n);i++)plan.push(k)};
   if(!lore)plan.push('fossil');q('big',2);q('mid',3);q('small',5);q('gem',1+level*.6);q('rock',2+level*.5);q('pebble',3);
   plan.forEach((k,i)=>{const r=KIND[k].r;for(let t=0;t<90;t++){let x=(Math.random()-.5)*(W-2.4),y=mix(1.3,FLOOR+1.2,k==='big'||k==='gem'?.45+.55*Math.random():Math.random());if(k==='fossil'){x=W*.2;y=-1.3}
-   if(Math.hypot(x,y-TOP)<3||Math.abs(Math.atan2(x,TOP-y))>TUNE.swing-.04)continue;if(list.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+.25))continue;make(k,x,y,i);break}});
+   if(Math.hypot(x,y-TOP)<3||Math.abs(Math.atan2(x,TOP-y))>TUNE.swing-.04)continue;if(list.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+.25))continue;make(k,x,y,i);break}});if(lore===1)for(const o of list)if(o.gold)swap(o,true); // 淹水中過關，新一層的金塊也是魚
  }
  function start(){money=0;goal=TUNE.goal;left=TUNE.time;level=1;lore=0;caught=0;wet=0;show.effect('wet',0);mode='swing';len=1.1;cheer=0;dig();hud();show.hint('[空白鍵] 放鉤','點一下放鉤')}
  function hud(){lore===1?show.score(caught,'/ 3 條魚'):show.score(money,'/ '+goal);show.pips(Math.ceil(left/TUNE.time*10),10)}
  // 淹水：剩下的金塊就地變成魚，數量不夠就補幾條。
  function flood(){
-  lore=1;caught=0;show.hush();show.say('礦坑進水了。金塊，一條一條游了起來。');show.say('據記載，作者一開始想做的，是捕魚遊戲。釣三條上來。');world.shake(1);sfx.boom();
+  lore=1;caught=0;show.hush();show.say('礦坑進水了。金塊，一條一條游了起來。');show.say('據記載，作者一開始想做的，是捕魚遊戲。釣三條上來。');world.shake(1);snd.flood();
   while(list.filter(o=>o.gold).length<7)make(['mid','small','mid'][list.length%3],(Math.random()-.5)*(W-4),mix(.6,FLOOR+1.4,Math.random()),list.length);
   for(const o of list)if(o.gold)swap(o,true);hud();
  }
  function swap(o,fish){o.g.rotation.z=0;if(fish){o.fish??=fishOf(Math.max(.5,o.r*.85));o.g.add(o.fish)}else o.fish?.removeFromParent();o.body.visible=!fish;o.star.visible=!fish;fx.burst(o.x,o.y,.6,{n:7,color:fish?0x9fe0ff:0xffd070,power:3,up:1.5,size:.1})}
- function drain(){lore=2;list.forEach(o=>o.gold&&swap(o,false));sfx.coin();show.hush();show.say('水流走了，魚又變回金塊。');show.say('後來作者想到淘金熱，水裡的魚就換成了地底的金塊。釣線和鉤子，留到現在。',0,()=>show.learn());hud()}
+ function drain(){lore=2;list.forEach(o=>o.gold&&swap(o,false));show.hush();show.say('水流走了，魚又變回金塊。');show.say('後來作者想到淘金熱，水裡的魚就換成了地底的金塊。釣線和鉤子，留到現在。',0,()=>show.learn());hud()}
  function deliver(){
   const o=load;load=null;if(!o)return;list.splice(list.indexOf(o),1);o.g.removeFromParent();cheer=1.1;
   if(o.kind==='fossil'){fx.burst(0,TOP-1,.6,{n:30,color:0xd8c8a4,power:6});return flood()}
-  if(lore===1&&o.gold){caught++;sfx.coin();fx.burst(0,TOP-1,.6,{n:16,color:0x9fe0ff,power:5});hud();if(caught>=TUNE.fish)drain();return}
-  money+=o.value;o.value>90?sfx.coin():sfx.land();fx.burst(0,TOP-.8,.7,{n:o.value>90?22:6,power:5,up:4});hud();
+  if(lore===1&&o.gold){caught++;snd.bag(o,true);fx.burst(0,TOP-1,.6,{n:16,color:0x9fe0ff,power:5});hud();if(caught>=TUNE.fish)drain();return}
+  money+=o.value;snd.bag(o);fx.burst(0,TOP-.8,.7,{n:o.value>90?22:6,power:5,up:4});hud();
   if(money>=goal){level++;goal+=TUNE.more+level*150;left=TUNE.time;sfx.found();show.say('數量到了，往下一層。');dig();hud()}
   else if(!list.some(o=>o.value>0))dig();
  }
  const tip=()=>[Math.sin(ang)*(len+.75),TOP-Math.cos(ang)*(len+.75)];
- function cast(){if(mode==='swing'&&show.state==='play'){mode='down';sfx.jump();if(!show.talking)show.hint('')}}
+ function cast(){if(mode==='swing'&&show.state==='play'){mode='down';snd.cast();if(!show.talking)show.hint('')}}
  function animate(dt,t){
   if(mode==='swing'){phase+=dt*TUNE.beat;ang=TUNE.swing*Math.sin(phase);len=near(len,1.1,10,dt)}
-  const pull=mode==='up'?1:0,heavy=load?load.weight:0;turn+=dt*(mode==='down'?-16:pull?14/(1+heavy*.6):0);if(pull&&Math.random()<dt*(6+heavy*3))sfx.reel();
+  const pull=mode==='up'?1:0,heavy=load?load.weight:0;turn+=dt*(mode==='down'?-16:pull?14/(1+heavy*.6):0);
   drum.rotation.x=turn;crank.forEach((c,i)=>c.g.rotation.x=mode==='swing'?near(c.g.rotation.x%(PI*2),i?.5:-.5,6,dt):turn+(i?0:PI));
   cheer=Math.max(0,cheer-dt);miner.position.y=5.05+(cheer?Math.abs(Math.sin(t*13))*.22:.03*Math.sin(t*2))+(pull&&heavy>2?.05*Math.sin(t*34):0);miner.rotation.x=pull?-.1-.05*heavy:.05;miner.rotation.z=.05*Math.sin(t*1.7);
   head.rotation.z=-ang*.18;head.rotation.y=ang*.35;head.rotation.x=.16;mouth.scale.y=cheer?1.5:pull&&heavy>2?.45:.95;brows.forEach((b,i)=>b.position.y=.33+(cheer?.07:pull?-.03:.015*Math.sin(t*1.3)));
@@ -103,11 +131,12 @@ Reels.gold=(kit,show)=>{
   if(lore!==1&&!show.talking||lore===2&&caught<3)left-=dt;else if(lore!==1)left-=dt*.35;
   if(mode==='down'){
    len+=TUNE.cast*dt;const [x,y]=tip(),o=list.find(o=>Math.hypot(o.x-x,o.y-y)<o.r*.92+.22);
-   if(o){load=o;mode='up';o.gold?sfx.key():sfx.hit();world.shake(Math.min(1.2,o.weight*.3));fx.burst(x,y,.7,{n:12,color:o.gold?0xffc45c:0x9fb0ff,power:4})}
-   else if(y<FLOOR||Math.abs(x)>W/2){mode='up';sfx.land()}
+   if(o){load=o;mode='up';snd.grab(o);world.shake(Math.min(1.2,o.weight*.3));fx.burst(x,y,.7,{n:12,color:o.gold?0xffc45c:0x9fb0ff,power:4})}
+   else if(y<FLOOR||Math.abs(x)>W/2){mode='up';snd.miss()}
   }else if(mode==='up'){len-=TUNE.haul/(1+(load?load.weight*.72:0))*dt;if(len<=1.1){len=1.1;mode='swing';deliver()}}
   show.pips(Math.max(0,Math.ceil(left/TUNE.time*10)),10);animate(dt,t);
-  if(left<=0){sfx.boom();show.over('時間到，拿到 '+money)}
+  snd.reel(dt,mode==='up');
+  if(left<=0){snd.end();sfx.boom();show.over('時間到，拿到 '+money)}
  }
  return {world,keys:['Space','ArrowDown','Enter'],start,update,begin(){},point(type){if(type==='down')cast()},rest(dt,t){animate(dt,t)},get lore(){return lore},
   peek:()=>({mode,ang,len,list,TOP,lore,caught,money,goal,cast}),

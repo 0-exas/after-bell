@@ -213,13 +213,14 @@ function createKit({T,renderer}){
    },update(dt){for(let i=0;i<count;i++){const o=list[i];if(o.life>0){o.life-=dt;o.v.y-=o.g*dt;o.p.addScaledVector(o.v,dt)}const s=o.life>0?o.s*min(1,o.life/o.age*2):0;M.compose(o.p,q.setFromEuler(e.set(o.spin*o.life,o.spin,0)),V(s,s,s));mesh.setMatrixAt(i,M)}mesh.instanceMatrix.needsUpdate=true}};
  }
 
- // ── 短音效，全部即時合成。跟著控制列的喇叭開關，關掉就沒有聲音。和背景音樂共用同一個已解鎖的出口（音樂.js）。
+ // ── 短音效，即時合成。重擊聲有錄製版，還沒備好時用這裡的 oldBoom（音效.js 的 SOUND.boom 可以整個切回來）。
+ // 跟著控制列的喇叭開關，關掉就沒有聲音。和背景音樂共用同一個已解鎖的出口（音樂.js）。
  let audio;
  const audible=()=>document.getElementById('music-sound')?.getAttribute('aria-pressed')==='true';
  function tone(f,to,len,type='triangle',gain=.07,delay=0){
   if(!audible())return;try{audio??=Music.context();if(audio.state!=='running')audio.resume();const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(max(20,to),t+len);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0004,t+len);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len)}catch{}
  }
- const sfx={jump:()=>tone(300,620,.14),land:()=>tone(190,120,.08,'sine',.09),key:()=>tone(880,760,.04,'square',.025),coin:()=>{tone(990,990,.07,'square',.035);tone(1320,1320,.22,'square',.035,.07)},hit:()=>tone(160,55,.16,'sawtooth',.08),hurt:()=>tone(240,70,.3,'square',.05),boom:()=>{Music.duck(.65,.35);tone(110,28,.7,'sawtooth',.14);tone(70,24,.9,'square',.08)},found:()=>{Music.duck();[523,659,784,1047].forEach((f,i)=>tone(f,f,.3,'triangle',.055,i*.085))},reel:()=>tone(420,400,.03,'square',.014)};
+ const sfx={jump:()=>tone(300,620,.14),land:()=>tone(190,120,.08,'sine',.09),key:()=>tone(880,760,.04,'square',.025),coin:()=>{tone(990,990,.07,'square',.035);tone(1320,1320,.22,'square',.035,.07)},hit:()=>tone(160,55,.16,'sawtooth',.08),hurt:()=>tone(240,70,.3,'square',.05),boom:()=>{Music.duck(.65,.35);Clips.play('重擊-'+SOUND.boom,'重擊',{most:1})||sfx.thud()},thud:()=>{tone(110,28,.7,'sawtooth',.14);tone(70,24,.9,'square',.08)},found:()=>{Music.duck();[523,659,784,1047].forEach((f,i)=>tone(f,f,.3,'triangle',.055,i*.085))},reel:()=>tone(420,400,.03,'square',.014)};
 
  return {canvas,visor,link,T,renderer,PI,V,clamp,mix,smooth,near,paint,mats,lit,rbox,ball,pill,cone,rod,donut,stone,put,group,print,decal,sheet,legend,cap,limb,eyes,kid,butterfly,halo,blob,softDot,world,sparks,sfx,keep};
 }

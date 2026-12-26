@@ -147,7 +147,10 @@ function createTheatre(ctx,dialog,low){
   hud.hidden=false;hud.style.opacity=.004;write(hint);
   const maps=new Set();game.world.scene.traverse(o=>[o.material].flat().forEach(m=>m&&['map','emissiveMap'].forEach(n=>m[n]?.image&&maps.add(m[n]))));
   for(const m of maps){if(mine!==ticket)return;renderer.initTexture(m);await beat()}
-  if(mine!==ticket)return;film.warm();await beat();if(mine!==ticket)return;film.shoot(game.world,true);await beat();if(mine===ticket){film.shoot(game.world,false,1,film.crt);ready=true;redraw()}
+  if(mine!==ticket)return;film.warm();await beat();if(mine!==ticket)return;film.shoot(game.world,true);await beat();if(mine===ticket){film.shoot(game.world,false,1,film.crt);ready=true;redraw();
+   // 音效排在模型和貼圖之後才讀，不和它們搶同一刻。放入光碟到能玩還有兩秒多，來得及。
+   Clips.load(k==='gold'&&SOUND.miner!=='原本'&&'黃金礦工');Clips.load(SOUND.boom!=='原本'&&'重擊-'+SOUND.boom);
+  }
  }
  function enter(){
   if(phase!=='load'||!ready)return false;
@@ -157,7 +160,7 @@ function createTheatre(ctx,dialog,low){
  }
  function live(){
   hud.style.opacity='';shownLine='';line.replaceChildren();
-  phase='play';Music.scene('play');cross=1;document.body.classList.add('in-game');hud.classList.add('live');hud.focus({preventScroll:true});then=performance.now();cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);
+  phase='play';Music.scene('play');Clips.open();cross=1;document.body.classList.add('in-game');hud.classList.add('live');hud.focus({preventScroll:true});then=performance.now();cancelAnimationFrame(loop);loop=requestAnimationFrame(frame);
  }
  function step(now){
   const dt=Math.min(.04,Math.max(0,(now-then)/1000));then=now;clock+=dt;
@@ -198,7 +201,7 @@ function createTheatre(ctx,dialog,low){
  }
  let gone;
  function leave(then_){
-  Music.scene('leave');gone=then_;ticket++;paused=false;hud.classList.remove('live');cancelAnimationFrame(loop);document.body.classList.remove('in-game');input.held.clear();clearTimeout(done);found.hidden=true;
+  Music.scene('leave');Clips.close();gone=then_;ticket++;paused=false;hud.classList.remove('live');cancelAnimationFrame(loop);document.body.classList.remove('in-game');input.held.clear();clearTimeout(done);found.hidden=true;
   if(phase==='off'||phase==='load'||low.matches||phase==='light')return finish();
   at=performance.now()-(phase==='dive'?(1-progress())*REEL_TIME.surface:0);phase='surface';then=performance.now();redraw();
  }
@@ -218,7 +221,7 @@ function createTheatre(ctx,dialog,low){
   return false;
  }
  function press(code){if(phase!=='play')return;const was=state;wake();if(state==='play'&&(was!=='over')&&!input.held.has(code))input.tap.add(code);input.held.add(code)}
- function pause(){if(phase==='play'&&state==='play'&&!paused){paused=true;Music.scene('pause');input.held.clear()}}
+ function pause(){if(phase==='play'&&state==='play'&&!paused){paused=true;Music.scene('pause');Clips.quiet();input.held.clear()}}
  dialog.addEventListener('keydown',e=>{
   if(phase!=='play'||e.ctrlKey||e.metaKey||e.altKey||e.key==='Escape'||e.key==='Tab')return;
   if(e.target.closest('button,a')&&['Enter','Space'].includes(e.code))return;
