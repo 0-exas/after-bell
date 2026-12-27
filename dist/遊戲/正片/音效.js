@@ -6,7 +6,7 @@ const SOUND={
  boom:'原本',  // 六款共用的重擊聲，'原本' 是電子音（使用者 261 選這個）。'甲'、'乙'、'丙' 是 音效/重擊-名稱.js
  bag:false,    // 黃金礦工的入袋聲（金塊、寶石、石頭）。使用者 261 說多餘，關掉。改成 true 就回來，音檔都還在
  fishBag:true, // 淹水那段的魚入袋。改成 false 就安靜
- ring:1        // 抓到金塊後的那幾顆音（水影），近處與連抓時留幾成。1 是照定案整顆播，0 是 259 的做法：近的、連抓的不響
+ ring:false    // 抓到金塊和魚後的三下琶音（水影）。使用者 267 說拿掉，關掉。改成 true 就回來，音檔都還在
 };
 const Clips=(()=>{
  const HERE=document.currentScript.src.replace(/[^/]*$/,'')+'音效/',banks={},turns={},voices=new Set(),mute=document.getElementById('music-sound');

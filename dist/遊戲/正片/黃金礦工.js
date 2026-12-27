@@ -54,19 +54,16 @@ Reels.gold=(kit,show)=>{
  // ── 聲音。定案的音效各有各的事件，沒備好的那一個改用原本的電子音。
  const snd=(()=>{
   const mine=SOUND.miner!=='原本'&&kit.clips!==null,take=(key,o)=>mine?Clips.play('黃金礦工',key,o):null,still=(group,tau)=>Clips.quiet(tau,group);
-  // 水影是抓到金塊時那幾顆音，金塊的尾韻幾乎都是它。SOUND.ring 是 1 就照定案整顆播，響到自己結束。
-  // 調小時，抓得越深唱得越完整，剛唱過就先收斂，最少留 ring 成。near、far 是繩長，rest 是幾秒後完全恢復。
-  const RING={near:3,far:6.2,rest:4};let sung=-99,haul=null,plan;
-  const ringing=()=>{const now=performance.now()/1000,k=clamp((len-RING.near)/(RING.far-RING.near))*clamp((now-sung-1)/(RING.rest-1));if(k<.15)return SOUND.ring;sung=now;return mix(SOUND.ring,1,k)},hush=()=>SOUND.ring<1&&still('ring',.09);
+  let haul=null,plan;
   const small=()=>take('抓石頭-小',{gain:.45})||sfx.land();
   return {
-   cast(){hush();take('放鉤',{group:'cast'})||sfx.jump()},
+   cast(){take('放鉤',{group:'cast'})||sfx.jump()},
    grab(o){still('cast',mix(.04,.065,clamp((len-3)/3)));
-    if(o.gold){const z={big:'大',mid:'中',small:'小'}[o.kind],k=ringing();if(!take('抓金塊-'+z))return sfx.key();if(k)take('水影-'+z,{gain:k,group:'ring'})}
+    if(o.gold){const z={big:'大',mid:'中',small:'小'}[o.kind];if(!take('抓金塊-'+z))return sfx.key();if(SOUND.ring)take('水影-'+z)}
     else if(o.kind==='gem')take('抓藍寶石')||sfx.hit();
     else take(o.kind==='pebble'?'抓石頭-小':'抓石頭-大',{rate:o.kind==='fossil'?1.16:1})||sfx.hit()},
    miss(){still('cast',.04);small()},
-   bag(o,fish){hush();if(kit.clips!==null&&!(fish?SOUND.fishBag:SOUND.bag))return;fish?take('魚入袋')||sfx.coin():o.value>90?take('入袋-'+{big:'大',mid:'中',small:'小',gem:'藍寶石'}[o.kind])||sfx.coin():small()},
+   bag(o,fish){if(kit.clips!==null&&!(fish?SOUND.fishBag:SOUND.bag))return;fish?take('魚入袋')||sfx.coin():o.value>90?take('入袋-'+{big:'大',mid:'中',small:'小',gem:'藍寶石'}[o.kind])||sfx.coin():small()},
    flood(){if(take('淹水',{most:1}))Music.duck(.6,1.5);else sfx.boom()},
    // 收線跟著鉤子走：越遠，起來和停下都越慢。快到之前先開始減速，到了以後尾巴再慢慢收完，也蓋得住入袋的起頭。暫停後回來會自己接上。
    reel(dt,up){
